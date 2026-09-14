@@ -1,0 +1,124 @@
+record_type,condominio_id,condominio_nome,condominio_tipo,cidade,uf,localizacao_id,localizacao_tipo,localizacao_nome,unidade_id,unidade_codigo,unidade_numero,unidade_complemento,usuario_id,nome_completo,nome_exibicao,email,papel,apto_mascarado,usuario_ativo
+condominio,condo_ruas_60,Residencial Jardins do Sol,horizontal_ruas,Campinas,SP,,,,,,,,,,,,,,
+localizacao,condo_ruas_60,,,,,rua_acacias,rua,Rua das Acacias,,,,,,,,,,,
+localizacao,condo_ruas_60,,,,,rua_ipes,rua,Rua dos Ipes,,,,,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_10,AC-10,10,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_12,AC-12,12,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_14,AC-14,14,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_16,AC-16,16,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_18,AC-18,18,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_20,AC-20,20,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_22,AC-22,22,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_24,AC-24,24,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_26,AC-26,26,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_28,AC-28,28,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_30,AC-30,30,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_32,AC-32,32,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_34,AC-34,34,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_36,AC-36,36,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_38,AC-38,38,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_40,AC-40,40,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_42,AC-42,42,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_44,AC-44,44,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_46,AC-46,46,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_48,AC-48,48,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_50,AC-50,50,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_52,AC-52,52,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_54,AC-54,54,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_56,AC-56,56,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_58,AC-58,58,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_60,AC-60,60,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_62,AC-62,62,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_64,AC-64,64,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_66,AC-66,66,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_acacias,,,u_acacias_68,AC-68,68,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_21,IP-21,21,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_23,IP-23,23,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_25,IP-25,25,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_27,IP-27,27,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_29,IP-29,29,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_31,IP-31,31,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_33,IP-33,33,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_35,IP-35,35,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_37,IP-37,37,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_39,IP-39,39,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_41,IP-41,41,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_43,IP-43,43,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_45,IP-45,45,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_47,IP-47,47,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_49,IP-49,49,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_51,IP-51,51,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_53,IP-53,53,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_55,IP-55,55,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_57,IP-57,57,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_59,IP-59,59,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_61,IP-61,61,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_63,IP-63,63,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_65,IP-65,65,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_67,IP-67,67,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_69,IP-69,69,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_71,IP-71,71,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_73,IP-73,73,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_75,IP-75,75,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_77,IP-77,77,Casa terreo,,,,,,,
+unidade,condo_ruas_60,,,,,rua_ipes,,,u_ipes_79,IP-79,79,Casa terreo,,,,,,,
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_14,AC-14,14,Casa terreo,usr_ana,Ana Souza Ribeiro,Ana,ana.sindica@jardins.local,sindico,14,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_10,AC-10,10,Casa terreo,usr_clara,Clara Mendes Oliveira,Clara,clara.mendes@jardins.local,morador,10,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_21,IP-21,21,Casa terreo,usr_joao,Joao Carlos Ferreira,Seu Joao,joao.ferreira@jardins.local,morador,21,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_25,IP-25,25,Casa terreo,usr_bruno,Bruno Almeida Costa,Bruno,bruno.costa@jardins.local,morador,25,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_12,AC-12,12,Casa terreo,usr_viz_01,Marina Lopes,Marina,marina.lopes0@jardins.local,morador,AC-12,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_16,AC-16,16,Casa terreo,usr_viz_02,Pedro Dias,Pedro,pedro.dias1@jardins.local,morador,AC-16,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_18,AC-18,18,Casa terreo,usr_viz_03,Lucia Castro,Lucia,lucia.castro2@jardins.local,morador,AC-18,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_20,AC-20,20,Casa terreo,usr_viz_04,Rafael Barbosa,Rafael,rafael.barbosa3@jardins.local,morador,AC-20,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_22,AC-22,22,Casa terreo,usr_viz_05,Sofia Araujo,Sofia,sofia.araujo4@jardins.local,morador,AC-22,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_24,AC-24,24,Casa terreo,usr_viz_06,Diego Pinto,Diego,diego.pinto5@jardins.local,morador,AC-24,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_26,AC-26,26,Casa terreo,usr_viz_07,Helena Vieira,Helena,helena.vieira6@jardins.local,morador,AC-26,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_28,AC-28,28,Casa terreo,usr_viz_08,Thiago Farias,Thiago,thiago.farias7@jardins.local,morador,AC-28,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_30,AC-30,30,Casa terreo,usr_viz_09,Beatriz Duarte,Beatriz,beatriz.duarte8@jardins.local,morador,AC-30,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_32,AC-32,32,Casa terreo,usr_viz_10,Camila Peixoto,Camila,camila.peixoto9@jardins.local,morador,AC-32,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_34,AC-34,34,Casa terreo,usr_viz_11,Gustavo Lopes,Gustavo,gustavo.lopes10@jardins.local,morador,AC-34,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_36,AC-36,36,Casa terreo,usr_viz_12,Fernanda Dias,Fernanda,fernanda.dias11@jardins.local,morador,AC-36,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_38,AC-38,38,Casa terreo,usr_viz_13,Ricardo Castro,Ricardo,ricardo.castro12@jardins.local,morador,AC-38,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_40,AC-40,40,Casa terreo,usr_viz_14,Patricia Barbosa,Patricia,patricia.barbosa13@jardins.local,morador,AC-40,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_42,AC-42,42,Casa terreo,usr_viz_15,Andre Araujo,Andre,andre.araujo14@jardins.local,morador,AC-42,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_44,AC-44,44,Casa terreo,usr_viz_16,Juliana Pinto,Juliana,juliana.pinto15@jardins.local,morador,AC-44,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_46,AC-46,46,Casa terreo,usr_viz_17,Felipe Vieira,Felipe,felipe.vieira16@jardins.local,morador,AC-46,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_48,AC-48,48,Casa terreo,usr_viz_18,Amanda Farias,Amanda,amanda.farias17@jardins.local,morador,AC-48,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_50,AC-50,50,Casa terreo,usr_viz_19,Lucas Duarte,Lucas,lucas.duarte18@jardins.local,morador,AC-50,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_52,AC-52,52,Casa terreo,usr_viz_20,Carolina Peixoto,Carolina,carolina.peixoto19@jardins.local,morador,AC-52,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_54,AC-54,54,Casa terreo,usr_viz_21,Marcos Lopes,Marcos,marcos.lopes20@jardins.local,morador,AC-54,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_56,AC-56,56,Casa terreo,usr_viz_22,Vanessa Dias,Vanessa,vanessa.dias21@jardins.local,morador,AC-56,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_58,AC-58,58,Casa terreo,usr_viz_23,Rodrigo Castro,Rodrigo,rodrigo.castro22@jardins.local,morador,AC-58,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_60,AC-60,60,Casa terreo,usr_viz_24,Isabela Barbosa,Isabela,isabela.barbosa23@jardins.local,morador,AC-60,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_62,AC-62,62,Casa terreo,usr_viz_25,Eduardo Araujo,Eduardo,eduardo.araujo24@jardins.local,morador,AC-62,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_64,AC-64,64,Casa terreo,usr_viz_26,Larissa Pinto,Larissa,larissa.pinto25@jardins.local,morador,AC-64,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_66,AC-66,66,Casa terreo,usr_viz_27,Paulo Vieira,Paulo,paulo.vieira26@jardins.local,morador,AC-66,true
+usuario,condo_ruas_60,,,,,rua_acacias,,,u_acacias_68,AC-68,68,Casa terreo,usr_viz_28,Tatiane Farias,Tatiane,tatiane.farias27@jardins.local,morador,AC-68,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_23,IP-23,23,Casa terreo,usr_viz_29,Gabriel Duarte,Gabriel,gabriel.duarte28@jardins.local,morador,IP-23,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_27,IP-27,27,Casa terreo,usr_viz_30,Renata Peixoto,Renata,renata.peixoto29@jardins.local,morador,IP-27,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_29,IP-29,29,Casa terreo,usr_viz_31,Leonardo Lopes,Leonardo,leonardo.lopes30@jardins.local,morador,IP-29,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_31,IP-31,31,Casa terreo,usr_viz_32,Aline Dias,Aline,aline.dias31@jardins.local,morador,IP-31,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_33,IP-33,33,Casa terreo,usr_viz_33,Vinicius Castro,Vinicius,vinicius.castro32@jardins.local,morador,IP-33,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_35,IP-35,35,Casa terreo,usr_viz_34,Monica Barbosa,Monica,monica.barbosa33@jardins.local,morador,IP-35,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_37,IP-37,37,Casa terreo,usr_viz_35,Fabio Araujo,Fabio,fabio.araujo34@jardins.local,morador,IP-37,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_39,IP-39,39,Casa terreo,usr_viz_36,Cristina Pinto,Cristina,cristina.pinto35@jardins.local,morador,IP-39,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_41,IP-41,41,Casa terreo,usr_viz_37,Alexandre Vieira,Alexandre,alexandre.vieira36@jardins.local,morador,IP-41,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_43,IP-43,43,Casa terreo,usr_viz_38,Priscila Farias,Priscila,priscila.farias37@jardins.local,morador,IP-43,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_45,IP-45,45,Casa terreo,usr_viz_39,Daniel Duarte,Daniel,daniel.duarte38@jardins.local,morador,IP-45,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_47,IP-47,47,Casa terreo,usr_viz_40,Daniela Peixoto,Daniela,daniela.peixoto39@jardins.local,morador,IP-47,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_49,IP-49,49,Casa terreo,usr_viz_41,Otavio Lopes,Otavio,otavio.lopes40@jardins.local,morador,IP-49,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_51,IP-51,51,Casa terreo,usr_viz_42,Simone Dias,Simone,simone.dias41@jardins.local,morador,IP-51,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_53,IP-53,53,Casa terreo,usr_viz_43,Caio Castro,Caio,caio.castro42@jardins.local,morador,IP-53,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_55,IP-55,55,Casa terreo,usr_viz_44,Eliane Barbosa,Eliane,eliane.barbosa43@jardins.local,morador,IP-55,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_57,IP-57,57,Casa terreo,usr_viz_45,Hugo Araujo,Hugo,hugo.araujo44@jardins.local,morador,IP-57,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_59,IP-59,59,Casa terreo,usr_viz_46,Debora Pinto,Debora,debora.pinto45@jardins.local,morador,IP-59,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_61,IP-61,61,Casa terreo,usr_viz_47,Igor Vieira,Igor,igor.vieira46@jardins.local,morador,IP-61,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_63,IP-63,63,Casa terreo,usr_viz_48,Natalia Farias,Natalia,natalia.farias47@jardins.local,morador,IP-63,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_65,IP-65,65,Casa terreo,usr_viz_49,Murilo Duarte,Murilo,murilo.duarte48@jardins.local,morador,IP-65,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_67,IP-67,67,Casa terreo,usr_viz_50,Sandra Peixoto,Sandra,sandra.peixoto49@jardins.local,morador,IP-67,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_69,IP-69,69,Casa terreo,usr_viz_51,Arthur Lopes,Arthur,arthur.lopes50@jardins.local,morador,IP-69,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_71,IP-71,71,Casa terreo,usr_viz_52,Claudia Dias,Claudia,claudia.dias51@jardins.local,morador,IP-71,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_73,IP-73,73,Casa terreo,usr_viz_53,Enzo Castro,Enzo,enzo.castro52@jardins.local,morador,IP-73,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_75,IP-75,75,Casa terreo,usr_viz_54,Denise Barbosa,Denise,denise.barbosa53@jardins.local,morador,IP-75,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_77,IP-77,77,Casa terreo,usr_viz_55,Matheus Araujo,Matheus,matheus.araujo54@jardins.local,morador,IP-77,true
+usuario,condo_ruas_60,,,,,rua_ipes,,,u_ipes_79,IP-79,79,Casa terreo,usr_viz_56,Adriana Pinto,Adriana,adriana.pinto55@jardins.local,morador,IP-79,true
