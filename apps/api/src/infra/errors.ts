@@ -60,6 +60,19 @@ export const errors = {
   validationFailed: (details: readonly ErrorDetail[]): AppError =>
     new AppError('validation_failed', 'The request did not match the expected shape.', details),
 
+  /**
+   * A pagination cursor that does not name a row of the caller's own condominium.
+   *
+   * Deliberately the same answer whether the identifier belongs to another condominium or to nothing
+   * at all. Distinguishing the two would turn the cursor into a way of asking "does this id exist
+   * somewhere in the system", which is the disclosure that answering 404 instead of 403 exists to
+   * prevent — the same leak through a different parameter.
+   */
+  invalidCursor: (): AppError =>
+    new AppError('validation_failed', 'The cursor is not valid for this collection.', [
+      { path: 'query.cursor', message: 'unknown cursor' },
+    ]),
+
   sessionMissing: (): AppError =>
     new AppError(
       'session_missing',

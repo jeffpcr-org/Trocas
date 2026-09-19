@@ -130,6 +130,73 @@ describe('a collection contains only the caller’s condominium', () => {
   });
 });
 
+describe('a pagination cursor is not a way to ask about another condominium', () => {
+  /**
+   * The cursor is the one identifier a caller supplies that is not the object being addressed, so it
+   * is the one place where "the tenant filter is in the query" is not the whole answer. No foreign
+   * row can be returned, because the filter still applies — but if a cursor naming a real row of the
+   * other condominium behaved differently from one naming nothing at all, the parameter would be an
+   * existence oracle across the boundary, which is the same disclosure a 403 would make.
+   */
+  const NONEXISTENT = '0192f3a1-0000-7000-8000-000000000000';
+
+  async function pageWithCursor(cursor: string) {
+    return server.app.inject({
+      method: 'GET',
+      url: `/api/v1/residents?limit=5&cursor=${cursor}`,
+      headers: actingAs(CLARA, HORIZONTE),
+    });
+  }
+
+  it('answers identically for a foreign id and for an id that exists nowhere', async () => {
+    const foreignId = await someResidentIdIn(database, JARDINS, CLARA);
+
+    const foreign = await pageWithCursor(foreignId);
+    const missing = await pageWithCursor(NONEXISTENT);
+
+    expect(foreign.statusCode).toBe(400);
+    expect(foreign.statusCode).toBe(missing.statusCode);
+
+    // requestId differs per request by design, so it is excluded from the comparison; everything a
+    // caller could learn from must match.
+    const withoutRequestId = (raw: string): unknown => {
+      const { requestId: _ignored, ...rest } = JSON.parse(raw) as Record<string, unknown>;
+      return rest;
+    };
+
+    expect(withoutRequestId(foreign.body)).toEqual(withoutRequestId(missing.body));
+  });
+
+  it('never yields a resident of the other condominium', async () => {
+    const foreignId = await someResidentIdIn(database, JARDINS, CLARA);
+    const response = await pageWithCursor(foreignId);
+
+    const returned = response.json<{ items?: { id: string }[] }>().items?.map((i) => i.id) ?? [];
+
+    if (returned.length > 0) {
+      const belongingToJardins = await database.user.count({
+        where: { id: { in: returned }, condominium: { externalId: JARDINS } },
+      });
+      expect(belongingToJardins).toBe(0);
+    }
+  });
+
+  it('still paginates with a cursor from the caller’s own condominium', async () => {
+    // The fix must not break the legitimate case: a cursor the previous page handed out.
+    const first = await server.app.inject({
+      method: 'GET',
+      url: '/api/v1/residents?limit=3',
+      headers: actingAs(CLARA, HORIZONTE),
+    });
+    const cursor = first.json<{ nextCursor: string | null }>().nextCursor;
+    expect(cursor).not.toBeNull();
+
+    const second = await pageWithCursor(String(cursor));
+    expect(second.statusCode).toBe(200);
+    expect(second.json<{ items: unknown[] }>().items.length).toBeGreaterThan(0);
+  });
+});
+
 describe('an anonymous caller reaches nothing (NF06)', () => {
   const protectedRoutes = server.registry.requiringSession();
 
