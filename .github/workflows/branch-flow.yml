@@ -1,0 +1,87 @@
+name: Branch flow
+
+# Enforces the branching model described in CONTRIBUTING.md:
+#
+#   <type>/<issue>-<slug>  ->  development  ->  main
+#
+# `main` is the release branch and only ever receives `development`, a
+# `release/*` or a `hotfix/*`. This check exists because the repository's
+# branch protection is owned by the organisation, so until the rules are
+# configured there, a red check is the guardrail the team actually has.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Gitflow rules
+    runs-on: ubuntu-latest
+
+    # Branch names are attacker-controlled text on a fork pull request. They go
+    # through the environment and are quoted when used, never interpolated into
+    # the script body, where `${{ ... }}` would be substituted before the shell
+    # ever sees it and a crafted branch name would become a command.
+    env:
+      BASE_BRANCH: ${{ github.base_ref }}
+      HEAD_BRANCH: ${{ github.head_ref }}
+
+    steps:
+      - name: Check the pull request target
+        run: |
+          set -euo pipefail
+
+          echo "Pull request: $HEAD_BRANCH -> $BASE_BRANCH"
+
+          if [ "$HEAD_BRANCH" = "main" ]; then
+            echo "::error::main is the release branch and is never the source of a pull request."
+            exit 1
+          fi
+
+          case "$BASE_BRANCH" in
+            main)
+              case "$HEAD_BRANCH" in
+                development|release/*|hotfix/*)
+                  echo "Allowed: only development, release/* and hotfix/* reach main."
+                  ;;
+                *)
+                  echo "::error::'$HEAD_BRANCH' cannot target main. Open this pull request against development instead; main receives only development, release/* or hotfix/*."
+                  exit 1
+                  ;;
+              esac
+              ;;
+            development)
+              if [ "$HEAD_BRANCH" = "development" ]; then
+                echo "::error::A branch cannot target itself."
+                exit 1
+              fi
+              if printf '%s' "$HEAD_BRANCH" \
+                | grep -Eq '^(feat|fix|chore|docs|test|refactor|perf|ci|hotfix|release)/[a-z0-9][a-z0-9._-]*$'; then
+                echo "Branch name follows the convention."
+              else
+                echo "::error::'$HEAD_BRANCH' does not follow <type>/<issue>-<slug>, for example feat/3-public-profile. Allowed types: feat, fix, chore, docs, test, refactor, perf, ci, hotfix, release."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Unexpected target branch '$BASE_BRANCH'."
+              exit 1
+              ;;
+          esac
+
+      - name: Remind about the issue reference
+        # A missing reference is worth a note, not a blocked merge: some
+        # changes genuinely have no issue.
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          set -euo pipefail
+          if printf '%s %s' "$PR_TITLE" "$PR_BODY" | grep -Eq '#[0-9]+'; then
+            echo "Issue referenced."
+          else
+            echo "::warning::No issue reference found. Add 'Closes #<n>' to the description so the board moves on merge."
+          fi

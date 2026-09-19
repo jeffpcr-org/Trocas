@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Product scope, requirements and backlog
+    url: https://github.com/jeffpcr-org/Trocas/blob/development/docs/documentacao.md
+    about: Scope, business rules, domain model and the roadmap live here.
+  - name: Architecture and technical decisions
+    url: https://github.com/jeffpcr-org/Trocas/blob/development/docs/rfc-001-arquitetura.md
+    about: Read RFC-001 before proposing a change to the stack or the data model.

@@ -1,0 +1,65 @@
+name: Bug
+description: Something behaves differently from what the documentation says
+title: 'fix: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the bug is one condominium reading another's data, or personal data
+        appearing in a response that should not carry it, say so in the title and
+        treat it as the highest priority item in the sprint.
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should happen, and where that is written down.
+      placeholder: |
+        A public profile must not contain `email` (RN22, RFC §12).
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happens instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction
+      description: >
+        Exact commands or taps. Include the seed user and condominium you were
+        acting as — most surprises turn out to be the wrong tenant.
+      placeholder: |
+        1. npm run db:reset
+        2. curl -s -H 'X-Trocas-Dev-User: usr_clara' \
+                   -H 'X-Trocas-Dev-Condominium: condo_torres_60' \
+                   localhost:3333/api/v1/residents
+        3. The response contains "email"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Cross-tenant leak or personal data exposure
+        - Blocks the sprint goal
+        - Wrong behaviour with a workaround
+        - Cosmetic
+    validations:
+      required: true
+
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      placeholder: api / app / web / seed / CI
+    validations:
+      required: true
