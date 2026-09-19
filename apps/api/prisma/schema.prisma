@@ -1,0 +1,545 @@
+// Trocas — database schema.
+//
+// Two rules shape everything below.
+//
+// 1. Every business table carries `condominium_id`. It is not redundant: it is what lets a query
+//    verify the tenant *in the same statement* that fetches the row. The alternative — walking
+//    Listing -> User -> Unit -> Location -> Condominium — puts the check far from the data access,
+//    turns every read into a four-table join, and fails OPEN when someone forgets the join,
+//    returning another condominium's data. This version fails closed.
+//
+// 2. The mock platform's ids are not primary keys. The two seed CSVs reuse the same `usuario_id`
+//    across both condominiums — `usr_clara` exists in the towers and in the streets — so using it
+//    as a primary key would make seeding the second condominium silently overwrite the first, and
+//    the system would pass its isolation tests by never having had two tenants (RFC §7.4).
+//    Identity is a UUID v7 of our own; `(condominium_id, external_user_id)` is the composite
+//    unique.
+//
+// Enum values, table names and columns are English; `docs/glossary.md` maps them to the Portuguese
+// terms used in the product documents.
+//
+// Constraints that carry business rules — score ranges, "nobody reviews themselves", and foreign
+// keys that cannot cross a tenant boundary — live in the second migration as raw SQL, because
+// Prisma has no syntax for a CHECK or a composite foreign key. They are not duplicates of the
+// application checks: they are the net that holds when a new code path forgets one.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// No `url` here: Prisma 7 removed it from the schema. The runtime gets a driver adapter built from
+// the separate POSTGRES_* values (src/infra/database.ts), and the migration CLI gets a connection
+// string assembled in memory by scripts/prisma.ts. Neither path stores a credential in a file.
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum CondominiumLayout {
+  vertical_towers
+  horizontal_streets
+}
+
+enum LocationType {
+  tower
+  street
+}
+
+/// RN02. A manager acts only inside their own condominium: there is no global administrator here.
+/// The role is an attribute, not an exclusion — a manager who has a unit is also a resident (Q5).
+enum Role {
+  resident
+  manager
+}
+
+/// RN05. An offer is "I can do this"; a request is "I need this".
+enum ListingKind {
+  offer
+  request
+}
+
+enum ListingStatus {
+  draft
+  active
+  paused
+  closed
+}
+
+/// The state machine in docs/documentacao.md §11.2. Transitions that are not listed there are
+/// refused by the server with 409, never merely hidden in the interface.
+enum ExchangeStatus {
+  requested
+  accepted
+  declined
+  scheduled
+  awaiting_confirmation
+  completed
+  cancelled
+}
+
+enum DisputeStatus {
+  open
+  in_mediation
+  resolved
+  closed_without_mediation
+}
+
+enum NotificationKind {
+  exchange_requested
+  exchange_accepted
+  exchange_declined
+  exchange_cancelled
+  message_received
+  review_received
+  notice_published
+}
+
+/// Every manager action on someone else's data. This enum is closed on purpose: a new kind of
+/// access is a schema change, which is a migration, which is a conversation.
+enum AuditAction {
+  notice_published
+  notice_unpublished
+  block_window_opened
+  block_window_closed
+  dispute_chat_accessed
+  dispute_resolved
+  report_generated
+}
+
+// ---------------------------------------------------------------------------
+// Tenant and identity — mirrors what the host platform owns
+// ---------------------------------------------------------------------------
+
+model Condominium {
+  id         String            @id @default(uuid(7))
+  externalId String            @unique @map("external_id")
+  name       String
+  layout     CondominiumLayout
+  city       String
+  state      String            @db.Char(2)
+  createdAt  DateTime          @default(now()) @map("created_at")
+  updatedAt  DateTime          @updatedAt @map("updated_at")
+
+  locations     Location[]
+  units         Unit[]
+  users         User[]
+  profiles      ResidentProfile[]
+  userSkills    UserSkill[]
+  listings      Listing[]
+  exchanges     Exchange[]
+  messages      ExchangeMessage[]
+  reviews       Review[]
+  notices       Notice[]
+  blockWindows  BlockWindow[]
+  disputes      Dispute[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@map("condominium")
+}
+
+/// A tower in a vertical condominium or a street in a horizontal one. Its name is the only spatial
+/// reference that appears on a public profile: "Torre C" locates a neighbour socially without
+/// being an address (RN22).
+model Location {
+  id            String       @id @default(uuid(7))
+  condominiumId String       @map("condominium_id")
+  externalId    String       @map("external_id")
+  type          LocationType
+  name          String
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  units       Unit[]
+
+  @@unique([condominiumId, externalId])
+  @@unique([condominiumId, name])
+  // Referenced by the tenant-consistent foreign key on `unit`.
+  @@unique([condominiumId, id])
+  @@map("location")
+}
+
+model Unit {
+  id            String   @id @default(uuid(7))
+  condominiumId String   @map("condominium_id")
+  locationId    String   @map("location_id")
+  externalId    String   @map("external_id")
+  code          String
+  number        String
+  complement    String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  location    Location    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  residents   User[]
+
+  @@unique([condominiumId, externalId])
+  @@unique([condominiumId, code])
+  @@unique([condominiumId, id])
+  @@map("unit")
+}
+
+/// A person, as the host platform describes them. Trocas never creates one: they arrive from the
+/// platform, or in this project from the seed CSVs. There is no password column here, and there
+/// will not be one — authentication is not ours (N1).
+model User {
+  id             String @id @default(uuid(7))
+  condominiumId  String @map("condominium_id")
+  unitId         String @map("unit_id")
+  externalUserId String @map("external_user_id")
+
+  fullName    String @map("full_name")
+  displayName String @map("display_name")
+  /// Personal data. Present because the platform has it; never in a public response (RN22, §10.2).
+  email       String
+  role        Role
+
+  /// The mock CSV's `apto_mascarado` column, imported verbatim for fidelity with the source.
+  ///
+  /// It is NOT a boolean, despite the name: the vertical file stores the full unit code ("B-301"),
+  /// the horizontal one sometimes the bare number ("14") and sometimes the code ("AC-12"). Nothing
+  /// in the application reads it. Unit visibility is decided by `ResidentProfile.showsUnit`, which
+  /// defaults to false (RN23).
+  mockUnitLabel String? @map("mock_unit_label")
+
+  /// RN03. An inactive resident does not publish, request or review; their history stays visible as
+  /// a record, which is why this is a flag and not a deleted row.
+  active        Boolean   @default(true)
+  deactivatedAt DateTime? @map("deactivated_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  condominium Condominium      @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  unit        Unit             @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  profile     ResidentProfile?
+  skills      UserSkill[]
+
+  listings           Listing[]         @relation("listing_author")
+  exchangesRequested Exchange[]        @relation("exchange_requester")
+  exchangesProvided  Exchange[]        @relation("exchange_provider")
+  exchangesCancelled Exchange[]        @relation("exchange_canceller")
+  messages           ExchangeMessage[]
+  reviewsWritten     Review[]          @relation("review_author")
+  reviewsReceived    Review[]          @relation("review_subject")
+  notices            Notice[]
+  blockWindows       BlockWindow[]
+  disputesOpened     Dispute[]         @relation("dispute_opener")
+  disputesResolved   Dispute[]         @relation("dispute_resolver")
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+
+  /// The composite unique that makes the mock's repeated ids safe (RFC §7.4).
+  @@unique([condominiumId, externalUserId])
+  @@unique([condominiumId, email])
+  /// Referenced by every tenant-consistent foreign key that points at a person.
+  @@unique([condominiumId, id])
+  @@index([condominiumId, active])
+  @@map("user_account")
+}
+
+/// What the resident controls about themselves. Separate from `User` because `User` mirrors the
+/// platform and this does not: the platform has no opinion about a bio or about whether a unit is
+/// shown to neighbours.
+model ResidentProfile {
+  userId        String @id @map("user_id")
+  condominiumId String @map("condominium_id")
+
+  bio String?
+  /// RN23: masked by default, revealing it is an explicit act, and the act is reversible.
+  showsUnit Boolean @default(false) @map("shows_unit")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+
+  @@map("resident_profile")
+}
+
+// ---------------------------------------------------------------------------
+// Taxonomy — global, not per tenant
+// ---------------------------------------------------------------------------
+
+/// A category has no condominium: "Reparos" means the same thing everywhere, and making it
+/// per-tenant would mean filtering a list that is identical for everyone.
+model Category {
+  id        String   @id @default(uuid(7))
+  slug      String   @unique
+  name      String
+  sortOrder Int      @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  skills   Skill[]
+  listings Listing[]
+
+  @@map("category")
+}
+
+model Skill {
+  id         String   @id @default(uuid(7))
+  categoryId String   @map("category_id")
+  slug       String   @unique
+  name       String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  category Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  users    UserSkill[]
+
+  @@index([categoryId])
+  @@map("skill")
+}
+
+/// A skill a resident claims, plus what they added in their own words. The closed taxonomy makes
+/// filtering work (F03); the free-text note keeps the taxonomy from having to describe everything.
+model UserSkill {
+  id            String   @id @default(uuid(7))
+  condominiumId String   @map("condominium_id")
+  userId        String   @map("user_id")
+  skillId       String   @map("skill_id")
+  note          String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill       Skill       @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, skillId])
+  @@index([condominiumId, skillId])
+  @@map("user_skill")
+}
+
+// ---------------------------------------------------------------------------
+// Board, exchanges, reputation — epics B, C, D
+// ---------------------------------------------------------------------------
+
+model Listing {
+  id            String        @id @default(uuid(7))
+  condominiumId String        @map("condominium_id")
+  authorId      String        @map("author_id")
+  categoryId    String        @map("category_id")
+  kind          ListingKind
+  title         String
+  description   String
+  status        ListingStatus @default(draft)
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+  /// RN06. A closed listing accepts no new requests; exchanges already open run their course.
+  closedAt      DateTime?     @map("closed_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  author      User        @relation("listing_author", fields: [authorId], references: [id], onDelete: Restrict)
+  category    Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  exchanges   Exchange[]
+
+  @@index([condominiumId, status, createdAt])
+  @@index([condominiumId, authorId])
+  @@unique([condominiumId, id])
+  @@map("listing")
+}
+
+model Exchange {
+  id            String         @id @default(uuid(7))
+  condominiumId String         @map("condominium_id")
+  listingId     String         @map("listing_id")
+  /// RN08. Exactly two participants, and they are different people — enforced by a CHECK.
+  requesterId   String         @map("requester_id")
+  providerId    String         @map("provider_id")
+  status        ExchangeStatus @default(requested)
+
+  scheduledFor DateTime? @map("scheduled_for")
+  place        String?
+
+  /// RN11. Completion needs both. One confirmation alone leaves the exchange awaiting the other.
+  requesterConfirmedAt DateTime? @map("requester_confirmed_at")
+  providerConfirmedAt  DateTime? @map("provider_confirmed_at")
+
+  /// RN10. Cancelling requires a reason, and the reason is visible to both sides.
+  cancellationReason String?   @map("cancellation_reason")
+  cancelledById      String?   @map("cancelled_by_id")
+  cancelledAt        DateTime? @map("cancelled_at")
+
+  completedAt DateTime? @map("completed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  condominium Condominium       @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  listing     Listing           @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  requester   User              @relation("exchange_requester", fields: [requesterId], references: [id], onDelete: Restrict)
+  provider    User              @relation("exchange_provider", fields: [providerId], references: [id], onDelete: Restrict)
+  cancelledBy User?             @relation("exchange_canceller", fields: [cancelledById], references: [id], onDelete: Restrict)
+  messages    ExchangeMessage[]
+  reviews     Review[]
+  disputes    Dispute[]
+
+  @@index([condominiumId, requesterId, status])
+  @@index([condominiumId, providerId, status])
+  @@index([condominiumId, status])
+  @@unique([condominiumId, id])
+  @@map("exchange")
+}
+
+/// RN09. Only the two participants read or write here. The manager reaches it only through an open
+/// dispute, and that access is written to the audit log.
+///
+/// Plain text only: no HTML, no attachment, no auto-rendered link. That removes stored XSS and file
+/// upload as attack surface entirely, rather than defending against them.
+model ExchangeMessage {
+  id            String   @id @default(uuid(7))
+  condominiumId String   @map("condominium_id")
+  exchangeId    String   @map("exchange_id")
+  authorId      String   @map("author_id")
+  body          String
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  exchange    Exchange    @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  author      User        @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([exchangeId, createdAt])
+  @@map("exchange_message")
+}
+
+model Review {
+  id            String @id @default(uuid(7))
+  condominiumId String @map("condominium_id")
+  exchangeId    String @map("exchange_id")
+  authorId      String @map("author_id")
+  subjectId     String @map("subject_id")
+
+  /// 1..5, enforced by a CHECK as well as by validation.
+  score   Int
+  comment String?
+
+  /// RN14. Immutable after 24 hours; the application compares against this instead of recomputing
+  /// a window from `createdAt` in several places.
+  editableUntil DateTime @map("editable_until")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  exchange    Exchange    @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  author      User        @relation("review_author", fields: [authorId], references: [id], onDelete: Restrict)
+  subject     User        @relation("review_subject", fields: [subjectId], references: [id], onDelete: Restrict)
+
+  /// RN14: one review per participant per exchange. In the database, so a race between two requests
+  /// cannot produce two.
+  @@unique([exchangeId, authorId])
+  @@index([condominiumId, subjectId])
+  @@map("review")
+}
+
+// ---------------------------------------------------------------------------
+// Management and governance — epics F, G, H
+// ---------------------------------------------------------------------------
+
+/// RN18. Visible to every resident of that condominium, and only to them.
+model Notice {
+  id            String    @id @default(uuid(7))
+  condominiumId String    @map("condominium_id")
+  authorId      String    @map("author_id")
+  title         String
+  body          String
+  publishedAt   DateTime? @map("published_at")
+  unpublishedAt DateTime? @map("unpublished_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  author      User        @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([condominiumId, publishedAt])
+  @@map("notice")
+}
+
+/// RN19/RN12. A window with a start, an end and a reason, during which no new exchange opens.
+/// Exchanges already scheduled are not cancelled automatically.
+model BlockWindow {
+  id            String   @id @default(uuid(7))
+  condominiumId String   @map("condominium_id")
+  startsAt      DateTime @map("starts_at")
+  endsAt        DateTime @map("ends_at")
+  reason        String
+  createdById   String   @map("created_by_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  createdBy   User        @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([condominiumId, startsAt, endsAt])
+  @@map("block_window")
+}
+
+/// RN20. Opened by a participant of the exchange; the outcome is recorded with a justification.
+model Dispute {
+  id            String        @id @default(uuid(7))
+  condominiumId String        @map("condominium_id")
+  exchangeId    String        @map("exchange_id")
+  openedById    String        @map("opened_by_id")
+  reason        String
+  status        DisputeStatus @default(open)
+  resolution    String?
+  resolvedById  String?       @map("resolved_by_id")
+  resolvedAt    DateTime?     @map("resolved_at")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  exchange    Exchange    @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  openedBy    User        @relation("dispute_opener", fields: [openedById], references: [id], onDelete: Restrict)
+  resolvedBy  User?       @relation("dispute_resolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@index([condominiumId, status])
+  @@index([exchangeId])
+  @@map("dispute")
+}
+
+model Notification {
+  id            String           @id @default(uuid(7))
+  condominiumId String           @map("condominium_id")
+  userId        String           @map("user_id")
+  kind          NotificationKind
+  /// Identifiers and counters only. Never the body of a message or the text of a review: a
+  /// notification is a pointer, and copying content into it would put personal data in a second
+  /// place with its own access rules.
+  payload       Json
+  readAt        DateTime?        @map("read_at")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([condominiumId, userId, readAt])
+  @@map("notification")
+}
+
+/// NF07. Every manager action on someone else's data.
+///
+/// This table answers "who read Clara's conversation with Seu João, and why" — which is the only
+/// acceptable answer when someone asks. It records that the access happened, never the content that
+/// was accessed: an audit trail that copies the private data has doubled the exposure it exists to
+/// account for.
+model AuditLog {
+  id            String      @id @default(uuid(7))
+  condominiumId String      @map("condominium_id")
+  actorId       String      @map("actor_id")
+  action        AuditAction
+  objectType    String      @map("object_type")
+  objectId      String      @map("object_id")
+  /// Why the action was allowed — for example the id of the dispute that justified chat access.
+  context       Json?
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  actor       User        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([condominiumId, createdAt])
+  @@index([condominiumId, actorId, createdAt])
+  @@map("audit_log")
+}
