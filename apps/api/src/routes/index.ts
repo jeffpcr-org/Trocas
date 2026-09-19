@@ -1,0 +1,25 @@
+import type { FastifyInstance } from 'fastify';
+import type { RouteContext } from '../http/context.js';
+import { registerCategoryRoutes } from './categories.js';
+import { registerDevRoutes } from './dev.js';
+import { registerHealthRoutes } from './health.js';
+import { registerMeRoutes } from './me.js';
+import { registerResidentRoutes } from './residents.js';
+
+/**
+ * Registers every route, and is the one place that decides which sets exist in which mode.
+ *
+ * No path prefix plugin: each route declares its full path. A prefix would mean the path in the code
+ * differs from the path being served, and the route registry — which the isolation suite is generated
+ * from — would have to reconstruct it. Slightly more typing here buys a registry that cannot be wrong.
+ */
+export function registerRoutes(app: FastifyInstance, context: RouteContext): void {
+  registerHealthRoutes(app, context);
+  registerMeRoutes(app, context);
+  registerResidentRoutes(app, context);
+  registerCategoryRoutes(app, context);
+
+  if (context.config.authMode === 'mock') {
+    registerDevRoutes(app, context);
+  }
+}
