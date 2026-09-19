@@ -1,0 +1,14 @@
+{
+  // Production build: only `src`. Tests, seeds and CLI wrappers are development tooling and have no
+  // business in a deployment artefact.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "sourceMap": false,
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"]
+}

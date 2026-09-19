@@ -1,0 +1,13 @@
+{
+  // `@trocas/contract` resolves through its package exports to the built `dist`, which npm
+  // guarantees exists: it orders workspace scripts topologically, so the contract is built before
+  // anything here runs. No project reference is needed, and not having one keeps `--noEmit`
+  // available for type-checking.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts", "prisma/**/*.ts", "scripts/**/*.ts"]
+}

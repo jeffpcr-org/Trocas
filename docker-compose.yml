@@ -1,0 +1,43 @@
+# Local dependencies only. The API and the clients run natively on the host, so
+# editing code does not mean rebuilding an image (RFC-001 D8).
+#
+# Credentials come from .env and have no defaults here: the `:?` suffix makes
+# compose stop with an explanatory error instead of falling back to a password
+# that would then be identical on every machine in the team.
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: trocas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env (see .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env (see .env.example)}
+      # Read by the init script that creates the integration-test database.
+      POSTGRES_TEST_DB: ${POSTGRES_TEST_DB:?set POSTGRES_TEST_DB in .env (see .env.example)}
+      # Keeps collation stable across machines so ORDER BY does not differ
+      # between a colleague's database and CI.
+      POSTGRES_INITDB_ARGS: '--locale-provider=icu --icu-locale=pt-BR --encoding=UTF8'
+    ports:
+      # Bound to the loopback interface only: the database is not reachable
+      # from the local network. 5433 on the host avoids clashing with an
+      # already-installed PostgreSQL on 5432.
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      # Mounted at the parent, not at .../data: from PostgreSQL 18 the official image stores the
+      # cluster in a version-specific subdirectory (/var/lib/postgresql/18/docker) so that a future
+      # `pg_upgrade --link` does not cross a mount boundary. Mounting .../data makes the entrypoint
+      # refuse to start.
+      - postgres-data:/var/lib/postgresql
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres-data:
+    name: trocas-postgres-data
