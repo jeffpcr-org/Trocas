@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+apps/api/src/generated/
+
+# Environment — NEVER commit. Only .env.example belongs in Git.
+.env
+.env.*
+!.env.example
+
+# Logs and runtime
+*.log
+npm-debug.log*
+pids/
+*.pid
+
+# Tests and coverage
+coverage/
+.vitest/
+test-results/
+playwright-report/
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Expo / React Native (clients, later epics)
+.expo/
+.expo-shared/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Tool caches
+.eslintcache
+.cache/
+.turbo/

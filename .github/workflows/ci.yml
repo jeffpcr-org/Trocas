@@ -1,0 +1,51 @@
+name: CI
+
+# Runs on every pull request into the two long-lived branches, and on the
+# branches themselves after a merge. `main` must never be red: it is the
+# release branch.
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development, main]
+  workflow_dispatch:
+
+# A new push to the same branch makes the previous run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only by default. No job here needs to write to the repository, and a
+# token that cannot write cannot be turned into one that does.
+permissions:
+  contents: read
+
+# The build, type-check, dependency-audit and test jobs arrive together with the
+# API, in the pull request that adds it. There is no application in the
+# repository yet, and a job that installs nothing and asserts nothing is worse
+# than an absent one: it reports green without having checked anything.
+jobs:
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to a commit SHA, not a moving tag: a tag can be
+      # repointed at new code after anyone reviewed it.
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Refuse committed secrets and key material
+        run: |
+          set -euo pipefail
+          offenders="$(git ls-files -- \
+            '.env' '**/.env' '.env.*' '**/.env.*' \
+            '*.pem' '**/*.pem' '*.key' '**/*.key' '*.p12' '**/*.p12' \
+            '*.pfx' '**/*.pfx' '*.jks' '**/*.jks' \
+            ':!:.env.example' || true)"
+          if [ -n "$offenders" ]; then
+            echo "::error::Secret or key material is tracked in Git:"
+            echo "$offenders"
+            echo "Remove the file, rotate whatever it contained, and add it to .gitignore."
+            exit 1
+          fi
+          echo "No secret or key material tracked."
