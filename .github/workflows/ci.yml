@@ -20,10 +20,6 @@ concurrency:
 permissions:
   contents: read
 
-# The build, type-check, dependency-audit and test jobs arrive together with the
-# API, in the pull request that adds it. There is no application in the
-# repository yet, and a job that installs nothing and asserts nothing is worse
-# than an absent one: it reports green without having checked anything.
 jobs:
   hygiene:
     name: Repository hygiene
@@ -49,3 +45,134 @@ jobs:
             exit 1
           fi
           echo "No secret or key material tracked."
+
+  quality:
+    name: Format, lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # `npm ci` installs exactly what the lockfile says and fails if the
+      # lockfile and package.json disagree. `npm install` would quietly resolve
+      # new versions and make CI test something nobody reviewed.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+  dependencies:
+    name: Dependency advisories
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Blocking on purpose. If an advisory lands that the team cannot fix
+      # today, record the exception in CONTRIBUTING.md with the reason — an
+      # acknowledged exception is engineering, a silent one is a hole.
+      - name: Audit
+        run: npm audit --audit-level=high
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # The database secret is generated inside this step, per run, straight
+      # into a file that dies with the runner. Nothing is hard-coded, nothing
+      # is echoed, and there is no value in this repository for anyone to find.
+      - name: Write ephemeral environment
+        run: |
+          set -euo pipefail
+          umask 077
+          {
+            echo "NODE_ENV=test"
+            echo "PORT=3333"
+            echo "HOST=127.0.0.1"
+            echo "POSTGRES_HOST=localhost"
+            echo "POSTGRES_PORT=5433"
+            echo "POSTGRES_USER=trocas_ci"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "POSTGRES_DB=trocas"
+            echo "POSTGRES_TEST_DB=trocas_test"
+            echo "TROCAS_AUTH_MODE=mock"
+            echo "CORS_ALLOWED_ORIGINS=http://localhost:5173"
+            echo "LOG_LEVEL=warn"
+            echo "RATE_LIMIT_MAX=10000"
+            echo "RATE_LIMIT_WINDOW=1 minute"
+          } > .env
+
+      # Same compose file the team runs locally, so a change that breaks the
+      # local setup breaks CI too instead of being found by a colleague.
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply migrations
+        run: npm run db:migrate:deploy
+
+      - name: Seed both condominiums
+        run: npm run db:seed
+
+      - name: Run tests
+        run: npm test
+
+      - name: PostgreSQL logs
+        if: failure()
+        run: docker compose logs postgres
+
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker compose down --volumes
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
