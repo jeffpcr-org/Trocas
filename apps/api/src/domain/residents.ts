@@ -56,6 +56,20 @@ export async function listResidents(
   session: SessionContext,
   query: ListResidentsQuery,
 ): Promise<ResidentsPage> {
+  // The cursor is the one identifier a caller supplies that is not the object being addressed, and it
+  // needs its own tenant check. The `where` below keeps any foreign row out of the result, but the
+  // cursor still positions the page by the row it names — so a cursor from the other condominium
+  // returned a populated page while a cursor naming nothing returned an empty one, and the difference
+  // answered "does this id exist somewhere in the system". That is the disclosure a 404 instead of a
+  // 403 exists to prevent, arriving through a different parameter. It also paginated by a row the
+  // caller cannot see, which is wrong regardless of who is asking.
+  if (query.cursor !== undefined) {
+    const cursorIsOurs = await database.user.count({
+      where: { id: query.cursor, condominiumId: session.condominiumId },
+    });
+    if (cursorIsOurs === 0) throw errors.invalidCursor();
+  }
+
   // One row more than asked for: its presence is how we know there is a next page, without a second
   // count query that could disagree with this one.
   const rows = await database.user.findMany({
