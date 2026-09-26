@@ -91,7 +91,7 @@ invent a name.
 
 Identifiers keep their document form everywhere, including in code comments and test names, because
 they are how the team and the professor refer to them: `F01`–`F16` (features), `RN01`–`RN24`
-(business rules), `NF01`–`NF15` (non-functional), `P01`–`P06` (problems), `E01`–`E06`
+(business rules), `NF01`–`NF16` (non-functional), `P01`–`P06` (problems), `E01`–`E06`
 (expectations), `T-A01` (screens), `A1`–`H2` (backlog items), `RT1`–`RT10` (technical risks),
 `Q1`–`Q8` (open questions in the RFC).
 

@@ -151,7 +151,7 @@ Seis sprints, oito épicos, uma fatia vertical demonstrável por sprint.
 
 | Sprint | Épico | Entrega demonstrável |
 | :-- | :-- | :-- |
-| **1** | **A — Fundação e identidade** | App e web sobem, usuário condominial existe, perfil público visível |
+| **1** | **A — Fundação e identidade** | App e web sobem (mesmo projeto Expo), usuário condominial existe, perfil público visível |
 | **2** | **B — Mural de anúncios** | Clara publica uma habilidade; Bruno encontra e filtra |
 | **3** | **C — Solicitação e negociação** | Bruno solicita, Seu João aceita, combinam por chat |
 | **4** | **D — Conclusão e reputação** | Troca confirmada, avaliada, reputação aparece no perfil |
@@ -165,7 +165,9 @@ sprints 5 e 6 acrescentam a camada de gestão e governança.
 
 ## 9. O que precisamos decidir agora
 
-1. **Stack multiplataforma** — proposta no RFC §5, decisão do time até o fim da Sprint 1.
+1. ~~**Stack multiplataforma**~~ — ✅ **decidido:** um só app em React Native com Expo, que gera o
+   app do morador (Android/iOS) e a web do síndico a partir do mesmo código, com foco no celular.
+   Ver RFC D5–D6 (emenda 1.1).
 2. **Unidade visível ou mascarada por padrão** — é requisito de privacidade (E06), não preferência de UI. Proposta: **mascarada por padrão, o morador escolhe revelar**.
 3. **Habilidades: texto livre ou taxonomia** — afeta F03 (filtro por categoria). Proposta: **taxonomia fechada + campo livre complementar**.
 4. **Qual condomínio-semente é o de demonstração** — os mocks trazem dois (vertical/torres e horizontal/ruas). Proposta: **semear os dois** para provar isolamento multi-tenant já na Sprint 1.

@@ -164,7 +164,7 @@ cadastro de unidades e moradores · cobrança e faturamento.
 
 | ID | Categoria | Requisito | Como verificamos |
 | :-- | :-- | :-- | :-- |
-| **NF01** | Multiplataforma | O morador usa app mobile; o síndico usa web. O domínio e as regras são compartilhados, não duplicados. | Regras de negócio residem na API; clientes não replicam decisão |
+| **NF01** | Multiplataforma | O morador usa app mobile; o síndico usa web. O domínio, as regras **e o código de interface** são compartilhados, não duplicados: um só projeto Expo (`apps/app`) gera o app Android/iOS e a web. | Regras de negócio residem na API; o cliente não replica decisão; não existe segundo projeto de interface (RFC D6) |
 | **NF02** | Isolamento | Nenhum dado de um condomínio é legível ou gravável a partir de outro, sob nenhuma rota. | Teste automatizado de *cross-tenant* por rota (obrigatório no DoD) |
 | **NF03** | Autorização | Toda requisição é autorizada no servidor contra o objeto acessado, junto ao acesso ao dado. | Revisão de PR + teste por rota |
 | **NF04** | Privacidade | E-mail, telefone e unidade completa nunca aparecem em resposta pública. | DTO de saída por allowlist; teste de contrato |
@@ -174,11 +174,12 @@ cadastro de unidades e moradores · cobrança e faturamento.
 | **NF08** | Desempenho | Mural e perfil respondem em < 500 ms (p95) com 60 unidades e 200 anúncios. | Teste de carga leve ao fim do Sprint 2 |
 | **NF09** | Disponibilidade local | Qualquer integrante sobe o ambiente completo com um comando, sem credencial de terceiro. | `README` + `docker compose up` verificados por um colega |
 | **NF10** | Acessibilidade | Contraste mínimo AA, alvos de toque ≥ 44 px, navegação por teclado na web. | Checklist por tela no DoD |
-| **NF11** | Internacionalização | Interface em pt-BR; textos centralizados, sem literal cravado em componente. | Arquivo de textos único por cliente |
+| **NF11** | Internacionalização | Interface em pt-BR; textos centralizados, sem literal cravado em componente. | Arquivo de textos único do cliente (`apps/app/src/i18n`) |
 | **NF12** | Observabilidade | Log estruturado com id de correlação por requisição; erro não vaza *stack trace* ao cliente. | Revisão de PR |
 | **NF13** | Portabilidade da identidade | A origem da identidade é um ponto de troca único; substituir mock por integração real não altera regra de negócio. | Uma única implementação de porta de sessão por ambiente |
 | **NF14** | Qualidade | *Build*, *lint* e testes rodam em CI a cada PR; `main` sempre verde. | GitHub Actions obrigatório para *merge* |
 | **NF15** | Reprodutibilidade | Dependências com versão fixada e *lockfile* versionado. | Revisão de PR |
+| **NF16** | Responsividade | Toda tela funciona do celular em retrato (≥ 360 px) ao navegador de desktop, sem rolagem horizontal. Projeto *mobile first*: a tela nasce para o celular e ganha colunas em telas largas. | Conferência em larguras compacta (< 600 px) e expandida (≥ 1024 px) no DoD |
 
 ---
 
@@ -259,13 +260,14 @@ cadastro de unidades e moradores · cobrança e faturamento.
 ## 8. Backlog de produto
 
 Convenção de identificação: `<Épico><nº>` — ex.: `A1`, `B3`. Rótulos no GitHub: `epic-a`…`epic-h`,
-`sprint-1`…`sprint-6`, `app`, `web`.
+`sprint-1`…`sprint-6`, `app`, `web`. Os rótulos `app` e `web` indicam a **jornada** afetada (morador
+ou síndico), não um projeto: as duas vivem no mesmo `apps/app`.
 
 ### Épico A — Fundação e identidade *(Sprint 1)*
 
 | ID | Título | Pronto quando | Issue |
 | :-- | :-- | :-- | :-- |
-| **A1** | Scaffold da solução | App e web sobem localmente · API responde *health-check* · BD com usuário, condomínio e papel · README de execução | [#1](https://github.com/jeffpcr-org/Trocas/issues/1) |
+| **A1** | Scaffold da solução | App e web sobem localmente, a partir do mesmo projeto Expo · API responde *health-check* · BD com usuário, condomínio e papel · README de execução | [#1](https://github.com/jeffpcr-org/Trocas/issues/1) |
 | **A2** | Identidade condominial (seed/mock) | Usuários-semente com condomínio, unidade e papel · sessão assume usuário autenticado · seletor técnico de usuário (ferramenta de dev) · papéis distinguíveis e respeitados nas rotas | [#2](https://github.com/jeffpcr-org/Trocas/issues/2) |
 | **A3** | Perfil público resumido | Nome e habilidades editáveis no perfil próprio · perfil público com nome, habilidades e reputação (vazia) · unidade mascarada ou opcional | [#3](https://github.com/jeffpcr-org/Trocas/issues/3) |
 | **A4** | Qualidade e CI *(sugerido)* | *Lint*, formatação e testes rodam em CI a cada PR · `main` protegida · modelo de PR e de issue | — |
@@ -337,7 +339,9 @@ Convenção de identificação: `<Épico><nº>` — ex.: `A1`, `B3`. Rótulos no
 
 ## 9. Mapa de telas
 
-Convenção: `T-<Épico><nº>`. `[A]` = app (morador) · `[W]` = web (síndico).
+Convenção: `T-<Épico><nº>`. `[A]` = app (morador) · `[W]` = web (síndico). A marcação diz para
+quem a tela foi desenhada, não onde ela roda: por sair do mesmo código, toda tela abre no celular e no
+navegador, e o layout se adapta à largura (NF16).
 
 ### Épico A
 
@@ -570,7 +574,9 @@ Uma issue fecha quando:
 6. Entrada validada por esquema em toda rota nova;
 7. Nenhum segredo, credencial ou dado pessoal real em código, log ou histórico do Git;
 8. Documentação atualizada (este arquivo, README ou contrato de API, conforme o caso);
-9. Funciona no app **e** na web, quando a issue toca os dois.
+9. Toda tela nova ou alterada foi conferida no **celular** (Expo Go ou emulador) **e no navegador**,
+   em largura estreita e larga (NF16) — como app e web saem do mesmo código, uma mudança em uma
+   sempre aparece na outra.
 
 ### 14.4 Convenções do repositório
 
