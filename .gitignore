@@ -33,7 +33,7 @@ playwright-report/
 .DS_Store
 Thumbs.db
 
-# Expo / React Native (clients, later epics)
+# Expo / React Native (apps/app)
 .expo/
 .expo-shared/
 *.jks
