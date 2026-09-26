@@ -3,7 +3,7 @@
 **RFC-001 — Arquitetura do módulo Trocas**
 **Autor:** time de desenvolvimento · **PO:** Jefferson de Padua Coelho Ribeiro
 **Status:** 🟡 Proposta — aguardando decisão do time até o fim da Sprint 1
-**Versão:** 1.0 — 18/09/2026
+**Versão:** 1.1 — 25/09/2026 (emenda: um só cliente Expo para app e web — D1, D5, D6, §16, A11, A12)
 **Revisores:** time + professor da disciplina
 
 > Este RFC propõe a arquitetura do módulo Trocas e registra as decisões que a sustentam. O que
@@ -146,7 +146,10 @@ servidor. Um cliente adulterado não deve conseguir mais do que um cliente hones
 
 ### D1 — Monorepo com quatro pacotes
 
-**Decisão:** um repositório com `apps/api`, `apps/mobile`, `apps/web` e `packages/contract`.
+**Decisão:** um repositório com `apps/api`, `apps/app` e `packages/contract`.
+
+> **Emenda 1.1:** a versão 1.0 previa `apps/mobile` e `apps/web` separados. Passaram a ser um só
+> `apps/app`, que gera o app nativo e a web a partir do mesmo código — ver D5 e D6.
 
 **Motivo:** o contrato entre API e clientes muda toda sprint. Em repositórios separados, isso
 vira coordenação de versões; em monorepo, vira um *commit*. O pacote `contract` guarda os
@@ -183,19 +186,29 @@ de vulnerabilidade de injeção.
 
 ### D5 — React Native com Expo para o app
 
-**Decisão:** app mobile em React Native, gerenciado por Expo.
+**Decisão:** app mobile em React Native, gerenciado por Expo, com Expo Router para navegação.
 
 **Motivo:** compartilha linguagem e tipos com API e web (D2), roda nos celulares do time sem
 provisionamento de dispositivo e permite demonstração por QR code na review — o que importa mais
 do que performance nativa neste projeto.
 
-### D6 — React com Vite para a web
+### D6 — A web sai do mesmo código do app *(emendado na 1.1)*
 
-**Decisão:** SPA em React + Vite, com roteamento cliente.
+**Decisão:** a web é gerada pelo mesmo projeto Expo, via `react-native-web`, e publicada como SPA
+estática (`expo export --platform web`). Não há um segundo projeto React + Vite.
 
-**Motivo:** o painel do síndico é uma aplicação atrás de sessão; não há SEO nem primeiro
-carregamento crítico que justifiquem renderização no servidor. Vite dá ciclo de desenvolvimento
-rápido e *build* estático trivial de publicar.
+**Motivo:** o foco do produto é o celular, e a disciplina pede **uma** base multiplataforma — não
+dois sites (R1). Com dois projetos, cada componente, tema, cliente HTTP e tradução de erro seria
+escrito duas vezes por um time de seis sprints (R2), e as duas cópias divergiriam. Com um só, a
+web herda de graça tudo o que o app ganha, e o que difere entre as jornadas (morador em trânsito,
+síndico sentado) é resolvido por layout responsivo e por rotas por papel, não por repositório.
+O argumento original de D6 continua valendo: o painel é uma aplicação atrás de sessão, sem SEO nem
+primeiro carregamento crítico — por isso SPA estática, sem renderização no servidor.
+
+**Custo aceito:** a web é escrita com primitivas de React Native (`View`, `Text`), não com HTML
+livre, e bibliotecas web que dependem do DOM não entram sem adaptação. Para um painel de gestão,
+isso não pesa. Se um dia pesar, a separação em `apps/web` continua possível: API e `contract` não
+mudam.
 
 ### D7 — Validação de esquema em toda borda
 
@@ -635,7 +648,7 @@ que é a única resposta aceitável quando alguém perguntar.
 | Integração | Rotas contra banco real em contêiner | Vitest + Testcontainers |
 | **Isolamento** | **Cross-tenant por rota** | Vitest — **obrigatório no DoD** |
 | Contrato | Resposta bate com o esquema do pacote `contract` | Zod na asserção |
-| Interface | Fluxos críticos: perfil, mural, ciclo da troca | Playwright (web) / Testing Library (app) |
+| Interface | Fluxos críticos: perfil, mural, ciclo da troca | Jest + Testing Library (app e web, mesmo código) |
 
 ### A suíte que não é negociável
 
@@ -683,8 +696,13 @@ Trocas/
 │   │   │   └── infra/            # banco, log, auditoria
 │   │   ├── prisma/               # schema + migrações + seed
 │   │   └── testes/
-│   ├── mobile/                   # React Native (Expo) — morador
-│   └── web/                      # React + Vite — síndico
+│   └── app/                      # Expo (React Native + web) — morador e síndico
+│       └── src/
+│           ├── app/              # rotas (Expo Router) — só reexportam telas
+│           ├── features/         # uma pasta por funcionalidade: telas, componentes, hooks
+│           ├── components/       # UI compartilhada: primitivas e layout responsivo
+│           ├── api/              # cliente HTTP que valida toda resposta pelo contract
+│           └── theme/            # tokens de design, tema claro/escuro, breakpoints
 ├── packages/
 │   └── contract/                 # esquemas Zod + tipos compartilhados
 ├── dados/
@@ -719,6 +737,8 @@ contenção nesse diretório.
 | **A8** | GraphQL | Autorização por campo é superfície nova sem problema correspondente |
 | **A9** | Sem mock — login próprio | Contradiz a premissa do produto (é módulo) e gastaria uma sprint inteira em algo fora de escopo |
 | **A10** | Mock sem seletor, usuário fixo por build | Mais seguro, mas inviabiliza demonstrar a interação entre Clara, João, Bruno e Ana na review. Escolhemos o seletor **com** a contenção de §6.3 |
+| **A11** | App Expo + web separada em React + Vite (a D6 da versão 1.0) | Duas bases de interface para o mesmo domínio: componentes, tema e cliente HTTP escritos duas vezes. Substituída na 1.1 — ver D6 |
+| **A12** | Next.js para a web (e PWA no lugar do app) | Next é *web-first*: o celular viraria um site instalado, contrariando R1 e o foco mobile. Renderização no servidor não resolve nenhum problema de um painel atrás de sessão, e adicionaria um servidor Node a publicar e proteger |
 
 ---
 
