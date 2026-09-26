@@ -1,5 +1,6 @@
 // @ts-check
 import js from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 /**
@@ -19,6 +20,7 @@ export default tseslint.config(
       '**/*.tsbuildinfo',
       'apps/api/src/generated/**',
       'apps/api/prisma/migrations/**',
+      'apps/app/.expo/**',
       'data/**',
     ],
   },
@@ -87,6 +89,42 @@ export default tseslint.config(
   // The env module is the single place allowed to touch process.env — that is its whole job.
   {
     files: ['apps/api/src/bootstrap/env.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
+  },
+
+  // The Expo app: React hook rules, and its own configuration module.
+  {
+    files: ['apps/app/**/*.{ts,tsx}'],
+    ...reactHooks.configs.flat['recommended-latest'],
+  },
+  {
+    files: ['apps/app/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "MemberExpression[object.name='process'][property.name='env']",
+          message:
+            'Read configuration through apps/app/src/config/env.ts, never process.env directly. Everything there is public: it is inlined into the bundle.',
+        },
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            'Render text as React children, which escapes it. HTML from the API or a user is never injected (RFC §13).',
+        },
+        {
+          selector: "CallExpression[callee.name='eval']",
+          message: 'eval builds code from data. Not allowed.',
+        },
+        {
+          selector: "NewExpression[callee.name='Function']",
+          message: 'The Function constructor builds code from data. Not allowed.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/app/src/config/env.ts', 'apps/app/jest.setup.ts'],
     rules: { 'no-restricted-syntax': 'off' },
   },
 

@@ -36,15 +36,18 @@
     "db:studio": "npm run db:studio --workspaces --if-present",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test"
   },
-  "overridesReason": "Transitive dependencies of the Prisma CLI that carry high-severity advisories, forced to their patched versions. The fix npm proposes instead is downgrading prisma to 6.x, which would undo the Prisma 7 driver-adapter setup. See CONTRIBUTING.md, 'When Dependency advisories blocks you'.",
+  "overridesReason": "Transitive dependencies of the Prisma CLI that carry high-severity advisories, forced to their patched versions. The fix npm proposes instead is downgrading prisma to 6.x, which would undo the Prisma 7 driver-adapter setup. See CONTRIBUTING.md, 'When Dependency advisories blocks you'. react and react-dom are pinned to the version the Expo SDK of apps/app requires: Prisma Studio pulls a newer React into the root node_modules, and two copies of React in one bundle crash the app at runtime (Expo docs, 'Work with monorepos'). Move these together with the Expo SDK upgrade.",
   "overrides": {
     "mysql2": "3.24.4",
-    "deepmerge-ts": "8.0.2"
+    "deepmerge-ts": "8.0.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.13.6",
     "eslint": "10.11.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "prettier": "3.9.8",
     "typescript": "5.9.3",
     "typescript-eslint": "8.70.0"
