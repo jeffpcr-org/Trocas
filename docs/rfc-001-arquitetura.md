@@ -48,8 +48,9 @@ lista de features, é o que determina a arquitetura:
 2. **O condomínio é a fronteira de dados.** Cada condomínio é um *tenant*. Um vazamento entre
    condomínios não é bug de listagem: é exposição de dado pessoal de pessoas que não têm nenhuma
    relação entre si.
-3. **São dois clientes com públicos distintos.** Morador no app mobile, síndico na web. O que eles
-   compartilham é o domínio; o que os diferencia é a superfície.
+3. **São duas superfícies com públicos distintos.** Morador no app mobile, síndico na web. O que
+   elas compartilham é o domínio — e, desde a emenda 1.1, também o código de interface: um só
+   projeto Expo gera as duas (D6). O que as diferencia é a jornada, resolvida por rotas e layout.
 4. **O time é acadêmico e tem seis sprints.** Arquitetura que exige operação sofisticada é
    arquitetura que não será terminada.
 
@@ -97,14 +98,17 @@ lista de features, é o que determina a arquitetura:
 ## 4. Visão geral da arquitetura
 
 ```
-┌───────────────────────────┐        ┌───────────────────────────┐
-│   App — Morador           │        │   Web — Síndico / ADM     │
-│   (mobile)                │        │   (navegador)             │
-│   T-A01…T-E01             │        │   T-F01…T-H01             │
-└─────────────┬─────────────┘        └─────────────┬─────────────┘
-              │                                    │
-              │        HTTPS · JSON                │
-              └────────────────┬───────────────────┘
+┌─────────────────────── apps/app (Expo) ────────────────────────┐
+│ ┌───────────────────────────┐    ┌───────────────────────────┐ │
+│ │   App — Morador           │    │   Web — Síndico / ADM     │ │
+│ │   (Android · iOS)         │    │   (navegador)             │ │
+│ │   T-A01…T-E01             │    │   T-F01…T-H01             │ │
+│ └─────────────┬─────────────┘    └─────────────┬─────────────┘ │
+│        mesmo código: componentes, tema, cliente HTTP           │
+└───────────────┼────────────────────────────────┼───────────────┘
+                │                                │
+                │        HTTPS · JSON            │
+                └──────────────┬─────────────────┘
                                │
               ┌────────────────▼────────────────────────────────┐
               │  API Trocas  (aplicação única)                  │
@@ -158,7 +162,7 @@ compilação nos clientes, não como bug em produção.
 
 ### D2 — TypeScript em toda a stack
 
-**Decisão:** TypeScript no servidor e nos dois clientes.
+**Decisão:** TypeScript no servidor e no cliente (app e web).
 
 **Motivo:** uma linguagem para um time de 6 sprints é o ganho mais barato disponível. Permite que
 o esquema de validação da API seja o mesmo objeto que gera os tipos do cliente. Elimina a
@@ -238,7 +242,8 @@ em vez de subir e falhar de forma sutil na primeira requisição.
 ### D10 — Publicação opcional
 
 **Decisão:** publicar não é requisito do MVP. Se houver tempo: API + Postgres em camada gratuita,
-web como estático, app distribuído via Expo.
+web como estático (`expo export --platform web`) e app distribuído via Expo — os dois saídos do
+mesmo `apps/app`.
 
 **Motivo:** a demonstração acontece na review. Tempo gasto em infraestrutura é tempo não gasto em
 domínio. **Se publicarmos, o modo de identidade mockada precisa estar desligado** (§6).
@@ -780,7 +785,7 @@ disciplina de saída de dados. Isso é deliberado — fortificar antes, não rem
 
 | # | Questão | Proposta | Prazo |
 | :-- | :-- | :-- | :-- |
-| **Q1** | React Native ou Flutter? | React Native (D5) | Fim da Sprint 1 |
+| **Q1** | React Native ou Flutter? E a web? | ✅ **Decidido (1.1):** React Native + Expo, e a web sai do mesmo projeto via `react-native-web` (D5, D6) | ~~Fim da Sprint 1~~ |
 | **Q2** | Unidade visível ou mascarada por padrão? | **Mascarada**, opt-in reversível (RN23) | Antes de A3 |
 | **Q3** | Habilidades: texto livre ou taxonomia? | Taxonomia fechada + campo livre complementar | Antes de B1 |
 | **Q4** | Quantos condomínios semear? | **Dois** — é o que torna o isolamento testável | Antes de A2 |

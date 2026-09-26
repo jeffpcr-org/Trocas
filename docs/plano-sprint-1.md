@@ -2,6 +2,14 @@
 
 **Data:** 18/09/2026 · **Board:** [jeffpcr-org/projects/3](https://github.com/orgs/jeffpcr-org/projects/3/views/1)
 
+> **Atualização — 25/09/2026.** A stack do cliente foi decidida (RFC emenda 1.1, D5–D6): **um só
+> app Expo** (`apps/app`) gera o app do morador e a web do síndico a partir do mesmo código, com foco
+> no celular. Por isso `A1.2` e `A1.3` viraram uma tarefa só (issues
+> [#5](https://github.com/jeffpcr-org/Trocas/issues/5) e
+> [#6](https://github.com/jeffpcr-org/Trocas/issues/6)), e as linhas "Mobile" e "Web" do cronograma
+> passam a ser o mesmo trabalho — conferido no celular e no navegador. A análise abaixo mantém o texto
+> original onde ele registra o raciocínio da época.
+
 ---
 
 ## Parte 1 — As três tasks fazem sentido como início?
@@ -40,12 +48,12 @@ inteira sem ninguém saber quanto falta.
 **Sugestão:** quebrar em sub-tarefas dentro da issue (checklist) ou em issues filhas:
 
 - `A1.1` — API + PostgreSQL + Prisma + `/health` + `docker-compose`
-- `A1.2` — App mobile subindo com tela vazia e chamada ao `/health`
-- `A1.3` — Web subindo com tela vazia e chamada ao `/health`
+- `A1.2` — App Expo subindo no celular **e** no navegador, com tela simples e chamada ao `/health`
+  *(originalmente `A1.2` mobile e `A1.3` web, separados; unificados na atualização de 25/09)*
 - `A1.4` — README de execução, validado por **outro** integrante do zero
 
-Assim três pessoas trabalham em paralelo no dia 1, e `A1.4` vira o critério objetivo de "o
-scaffold acabou".
+Assim duas frentes (API e app) trabalham em paralelo no dia 1, e `A1.4` vira o critério objetivo de
+"o scaffold acabou".
 
 #### 🔴 L2 — Falta o cartão de CI e qualidade
 
@@ -114,8 +122,8 @@ uma frase de meta — o que dificulta decidir o que cortar quando a semana apert
 | # | Atividade | Saída |
 | :-- | :-- | :-- |
 | 0.1 | Ler One Pager, Documentação e RFC | Entendimento comum do produto |
-| 0.2 | Decidir Q1–Q5 do RFC §20 (stack, unidade mascarada, habilidades, 2 condomínios, papel duplo) | Decisões registradas no RFC, status → Aceito |
-| 0.3 | Definir papéis: quem cuida da API, do app, da web, e quem revisa isolamento nos PRs | Nomes na descrição da sprint |
+| 0.2 | Decidir Q1–Q5 do RFC §20 (stack, unidade mascarada, habilidades, 2 condomínios, papel duplo) | Decisões registradas no RFC, status → Aceito · *Q1 (stack) decidida em 25/09: Expo para app e web* |
+| 0.3 | Definir papéis: quem cuida da API, do app (celular + web, mesmo código), e quem revisa isolamento nos PRs | Nomes na descrição da sprint |
 | 0.4 | Declarar a meta da sprint | Frase única, visível no board |
 | 0.5 | Acertar convenções: branch, commit, PR, rótulos | Registrado na Documentação §14.4 |
 
@@ -128,13 +136,12 @@ uma frase de meta — o que dificulta decidir o que cortar quando a semana apert
 | :--: | :-- | :-- | :-- |
 | 1 | `A1.1` API + Postgres + `/health` + compose | API | `curl /health` responde |
 | 1 | `A4` CI, *lint*, `main` protegida | Qualquer um | 1º PR verde |
-| 2 | `A1.2` app sobe e chama `/health` | Mobile | Tela "API ok" no celular |
-| 2 | `A1.3` web sobe e chama `/health` | Web | Mesma tela no navegador |
+| 2 | `A1.2` app Expo sobe e chama `/health` | App | Tela "API online" no celular **e** no navegador ✅ |
 | 3 | `A1.1` esquema Prisma: Condomínio, Localização, Unidade, Usuário | API | Migração commitada |
 | 3 | `A1.4` README validado por outro integrante | Todos | Ninguém travou subindo |
 | 4 | `A2` importador de CSV + semeadura dos **dois** condomínios | API | 2 condomínios, 120 usuários no banco |
 | 5 | `A2` porta de sessão + guarda de `authMode` + `GET /me` | API | `X-Trocas-Dev-User: usr_clara` → dados da Clara |
-| 5 | `A2` seletor de usuário-semente nos dois clientes | Mobile + Web | Troca de persona funcionando |
+| 5 | `A2` seletor de usuário-semente no app (vale para celular e web) | App | Troca de persona funcionando |
 
 **Checkpoint sexta-feira:** consigo abrir o app como Clara e como Seu João, e a web como Ana. Se
 isso não estiver de pé, a semana 2 começa em dívida — replanejar antes, não depois.
@@ -147,19 +154,21 @@ isso não estiver de pé, a semana 2 começa em dívida — replanejar antes, n�
 | 6 | `A3` perfil + habilidades no esquema; taxonomia semeada | API | Migração commitada |
 | 7 | `A3` `GET /moradores/:id` com DTO público | API | `email` e `nomeCompleto` ausentes da resposta |
 | 7 | `A3` `PATCH /me/perfil` | API | Clara edita nome de exibição e habilidades |
-| 8 | `A3` T-A02 *Meu perfil* | Mobile | Edição funcionando |
-| 9 | `A3` T-A03 *Perfil público* | Mobile + Web | Clara vê o perfil do Seu João |
-| 9 | Estado vazio de reputação | Mobile | "Sem avaliações" padronizado |
+| 8 | `A3` T-A02 *Meu perfil* | App | Edição funcionando |
+| 9 | `A3` T-A03 *Perfil público* | App | Clara vê o perfil do Seu João, no celular e na web |
+| 9 | Estado vazio de reputação | App | "Sem avaliações" padronizado |
 | 10 | Verificação de DoD, ajustes, roteiro da demo | Todos | Sprint fechada |
 
 ### Fase 3 — Review
 
 **Roteiro de demonstração (5 min):**
 
-1. `docker compose up` + `npm run dev` — ambiente sobe do zero
-2. App como **Clara** → meu perfil → adiciona "Idiomas: inglês" → salva
+1. `npm run db:up` + `npm run dev` + `npm run dev -w @trocas/app` — ambiente sobe do zero
+   (passo a passo no README)
+2. App no celular (Expo Go) como **Clara** → meu perfil → adiciona "Idiomas: inglês" → salva
 3. App como **Seu João** → perfil público da Clara → habilidade aparece, e-mail não aparece
-4. Web como **Ana** → mesma visão pelo painel, papel síndico reconhecido
+4. O mesmo app no navegador como **Ana** → mesma visão pelo painel, papel síndico reconhecido,
+   layout ocupando a tela larga
 5. Seletor → **Clara do Jardins do Sol** → o mural não mostra ninguém do Horizonte
 6. Terminal → suíte de isolamento passando
 
