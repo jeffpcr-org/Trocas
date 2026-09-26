@@ -104,6 +104,17 @@ function identityHeaders(identity: DevIdentity | null | undefined): Record<strin
  */
 export async function apiRequest<T>(options: RequestOptions<T>): Promise<T> {
   const url = buildUrl(options.path, options.query);
+  // Built before the try below, so a malformed identity fails as what it is — a programming error —
+  // instead of being caught and reported as a network problem.
+  const headers = {
+    accept: 'application/json',
+    ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
+    ...identityHeaders(options.identity),
+  };
+
+  // Already cancelled: nothing is sent at all, rather than trusting fetch to notice in time.
+  // Checked by hand because React Native's AbortSignal polyfill has no `throwIfAborted()`.
+  if (options.signal?.aborted) throw abortError();
 
   const controller = new AbortController();
   let timedOut = false;
@@ -113,18 +124,13 @@ export async function apiRequest<T>(options: RequestOptions<T>): Promise<T> {
   }, options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
 
   const forwardAbort = () => controller.abort();
-  if (options.signal?.aborted) controller.abort();
   options.signal?.addEventListener('abort', forwardAbort);
 
   let response: Response;
   try {
     response = await fetch(url.toString(), {
       method: options.method ?? 'GET',
-      headers: {
-        accept: 'application/json',
-        ...(options.body === undefined ? {} : { 'content-type': 'application/json' }),
-        ...identityHeaders(options.identity),
-      },
+      headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: controller.signal,
       // The API does not use cookies, and the mocked identity travels in headers. Sending ambient
@@ -173,6 +179,13 @@ export async function apiRequest<T>(options: RequestOptions<T>): Promise<T> {
     );
   }
   return parsed.data;
+}
+
+/** The shape React Query recognises as a cancellation. `DOMException` is not available everywhere. */
+function abortError(): Error {
+  const error = new Error('The request was cancelled.');
+  error.name = 'AbortError';
+  return error;
 }
 
 /** `undefined` for an empty body, a unique marker for a body that is not JSON. */

@@ -98,13 +98,65 @@ describe('apiRequest', () => {
 
   it('refuses to send a malformed identity', async () => {
     const fetchMock = mockFetch(200, {});
+    const error: unknown = await apiRequest({
+      path: '/health',
+      schema: healthResponseSchema,
+      identity: { externalUserId: 'usr_clara\r\nx-evil: 1', condominiumExternalId: 'condo' },
+    }).catch((caught: unknown) => caught);
+
+    // A validation failure, not disguised as a network error.
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('apiRequest when the API never answers', () => {
+  /** A fetch that hangs until its signal aborts, then rejects the way a real fetch does. */
+  function hangingFetch() {
+    const fn = jest.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('The operation was aborted.', 'AbortError')),
+          );
+        }),
+    );
+    global.fetch = fn as unknown as typeof fetch;
+    return fn;
+  }
+
+  it('gives up after the timeout and reports timeout', async () => {
+    hangingFetch();
+    await expectApiError(
+      apiRequest({ path: '/health', schema: healthResponseSchema, timeoutMs: 20 }),
+      'timeout',
+    );
+  });
+
+  it('re-throws the abort itself when the caller cancels, instead of inventing an error', async () => {
+    hangingFetch();
+    const controller = new AbortController();
+    const request = apiRequest({
+      path: '/health',
+      schema: healthResponseSchema,
+      signal: controller.signal,
+    });
+    controller.abort();
+
+    const error: unknown = await request.catch((caught: unknown) => caught);
+    expect(error).not.toBeInstanceOf(ApiError);
+    expect((error as Error).name).toBe('AbortError');
+  });
+
+  it('does not even start a request whose signal is already aborted', async () => {
+    const fetchMock = hangingFetch();
+    const controller = new AbortController();
+    controller.abort();
+
     await expect(
-      apiRequest({
-        path: '/health',
-        schema: healthResponseSchema,
-        identity: { externalUserId: 'usr_clara\r\nx-evil: 1', condominiumExternalId: 'condo' },
-      }),
-    ).rejects.toThrow();
+      apiRequest({ path: '/health', schema: healthResponseSchema, signal: controller.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
