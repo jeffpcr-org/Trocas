@@ -34,9 +34,34 @@ two CSV files under [`data/`](data).
 
 ---
 
-## Getting started
+## Running it on your machine
 
-You need [Node.js 24](https://nodejs.org) (`nvm use` picks it up from `.nvmrc`) and Docker.
+The API is not hosted yet, so everything runs locally: PostgreSQL in Docker, the API and the app
+natively on your machine. From a fresh clone to the app on your screen takes about ten minutes.
+
+Commands are shown for **PowerShell (Windows)** and **bash/zsh (macOS, Linux, Git Bash)** where
+they differ. Everything else is the same on every system. Run all of them from the repository root
+unless a step says otherwise.
+
+### 1. Install the prerequisites
+
+| Tool                                                              | Version                  | Check with      |
+| :---------------------------------------------------------------- | :----------------------- | :-------------- |
+| [Git](https://git-scm.com)                                        | any                      | `git --version` |
+| [Node.js](https://nodejs.org)                                     | **24.x**                 | `node -v`       |
+| npm                                                               | 11+ (comes with Node 24) | `npm -v`        |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | any recent               | `docker info`   |
+| [Expo Go](https://expo.dev/go) on your phone — _optional_         | latest                   | —               |
+
+Node must be **24**, the version CI uses. On another major npm only prints an `EBADENGINE` warning
+and carries on, and things then break in less obvious ways later. With a version manager
+([nvm](https://github.com/nvm-sh/nvm) on macOS/Linux, [nvm-windows](https://github.com/coreybutler/nvm-windows)
+on Windows), `nvm install 24` then `nvm use 24` does it; the repository's `.nvmrc` says `24`.
+
+**Docker Desktop has to be open** (whale icon in the tray / menu bar) before step 4. If `docker info`
+prints an error about a pipe or socket, it is not running yet.
+
+### 2. Clone and install
 
 ```bash
 git clone https://github.com/jeffpcr-org/Trocas.git
@@ -44,30 +69,81 @@ cd Trocas
 npm install
 ```
 
-Create your environment file and fill in the placeholders:
+`npm install` also compiles `packages/contract` and generates the Prisma client, so it takes a
+minute. An `allow-scripts` warning at the end is expected and harmless — see
+[CONTRIBUTING.md](CONTRIBUTING.md#two-tools-that-will-interrupt-you).
+
+### 3. Create the API configuration
+
+Copy the example file:
+
+```powershell
+# PowerShell
+Copy-Item .env.example .env
+```
 
 ```bash
+# bash / zsh
 cp .env.example .env
 ```
 
-Generate a local database password rather than inventing one:
+Generate a password for your local database:
 
 ```bash
 node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'))"
 ```
 
-Put that value in `POSTGRES_PASSWORD`, choose a `POSTGRES_USER`, then bring everything up:
+Open `.env` in your editor and replace the two placeholders:
+
+```dotenv
+POSTGRES_USER=trocas
+POSTGRES_PASSWORD=<paste the value the command above printed>
+```
+
+Leave everything else as it is. These values only exist on your machine: `.env` is git-ignored, and
+nothing in the repository has a default password to fall back on.
+
+> **Windows:** save `.env` as plain UTF-8 **without BOM** (VS Code's default). Notepad and
+> PowerShell's `Set-Content` add a BOM, which makes the API report the first variable as missing —
+> the fix is under [When something breaks](#when-something-breaks).
+
+### 4. Start PostgreSQL
 
 ```bash
 npm run db:up
-npm run db:migrate
+```
+
+This starts PostgreSQL 18 in a container on port **5433** (only reachable from your own machine),
+and on the very first start creates two databases: `trocas` for development and `trocas_test` for
+the integration tests. The command waits until the database is healthy.
+
+### 5. Create the tables and load the two condominiums
+
+```bash
+npm run db:migrate:deploy
 npm run db:seed
+```
+
+`db:migrate:deploy` applies the migrations that are committed in the repository — it never creates
+new ones and never asks questions, which is what you want on a fresh clone. `db:seed` imports the two
+mock condominiums (120 residents) from `data/`; running it again changes nothing.
+
+### 6. Start the API
+
+```bash
 npm run dev
 ```
 
-The API is on <http://localhost:3333>. Check it:
+Leave this terminal open — the API reloads by itself when you edit its code. Check it from another
+terminal, or open <http://localhost:3333/health> in the browser:
+
+```powershell
+# PowerShell — use curl.exe; plain `curl` is an alias for something else there
+curl.exe -s localhost:3333/health
+```
 
 ```bash
+# bash / zsh
 curl -s localhost:3333/health
 ```
 
@@ -78,23 +154,72 @@ curl -s localhost:3333/health
 `authMode: "mock"` is what tells the clients to render the seed-user selector. If it ever says
 anything else, the selector disappears — that is the point.
 
-### The app (phone and browser)
+### 7. Start the app
 
-With the API running, in a second terminal:
+In a **second terminal**, create the app's configuration and start Expo:
+
+```powershell
+# PowerShell
+Copy-Item apps/app/.env.example apps/app/.env
+npm run dev --workspace @trocas/app
+```
 
 ```bash
+# bash / zsh
 cp apps/app/.env.example apps/app/.env
 npm run dev --workspace @trocas/app
 ```
 
-Press `w` to open it in the browser, or scan the QR code with [Expo Go](https://expo.dev/go) on
-your phone. A phone cannot reach `localhost` on your machine — see
-[apps/app/README.md](apps/app/README.md#pointing-the-app-at-the-api) for the address to use, and for
-the app's folder structure and conventions.
+When Expo shows its QR code:
 
-> Anything in this list that does not work on your machine is a bug in this README. Fix it in the
+- press **`w`** to open the app in your browser (<http://localhost:8081>);
+- press **`a`** for an Android emulator, if you have Android Studio installed;
+- or scan the QR code with **Expo Go** on your phone.
+
+The start screen should say **API online**, with the database connected and a yellow
+_Ferramenta de desenvolvimento_ banner. If it says _API indisponível_, the API from step 6 is not
+running or the address is wrong.
+
+**On a physical phone**, `localhost` means the phone itself, not your computer. Three changes, then
+restart both the API and Expo:
+
+1. In the root `.env`: `HOST=0.0.0.0`, so the API listens beyond your own machine.
+2. In `apps/app/.env`: `EXPO_PUBLIC_API_URL=http://<your computer's LAN IP>:3333` — find the IP with
+   `ipconfig` (Windows) or `ipconfig getifaddr en0` (macOS).
+3. Phone and computer on the same Wi-Fi, and your firewall allowing port 3333.
+
+Put `HOST` back to `127.0.0.1` when you are done: `0.0.0.0` exposes the API — mocked identity
+included — to everyone on that network.
+
+More on the app — folder structure, conventions, adding a screen — in
+[apps/app/README.md](apps/app/README.md).
+
+### 8. Run the tests
+
+| Command                    | What it tests                                                            | Needs               |
+| :------------------------- | :----------------------------------------------------------------------- | :------------------ |
+| `npm run test:unit`        | API business rules and the app's components and client                   | nothing             |
+| `npm run test:integration` | Every API route against a real database, cross-tenant isolation included | PostgreSQL (step 4) |
+| `npm test`                 | Everything above                                                         | PostgreSQL          |
+| `npm run verify`           | Exactly what CI runs: formatting, lint, types, all tests                 | PostgreSQL          |
+
+The integration suite **wipes and rebuilds `trocas_test` on every run** (`prisma migrate reset`),
+so each run starts from the same known state. It refuses to run if `POSTGRES_TEST_DB` is unset or
+equal to `POSTGRES_DB`, so your development data in `trocas` is never touched.
+
+### Day to day
+
+| Situation                                   | What to run                                                                                            |
+| :------------------------------------------ | :----------------------------------------------------------------------------------------------------- |
+| Starting work again                         | Open Docker Desktop → `npm run db:up` → `npm run dev` → (second terminal) `npm run dev -w @trocas/app` |
+| After `git pull`                            | `npm install` then `npm run db:migrate:deploy` — others may have added dependencies or migrations      |
+| You changed `apps/api/prisma/schema.prisma` | `npm run db:migrate` — creates a new migration; commit it                                              |
+| Your local data is in a weird state         | `npm run db:reset` — drops, re-migrates and re-seeds `trocas`                                          |
+| Done for the day                            | `Ctrl+C` in both terminals, then `npm run db:down` (data is kept)                                      |
+
+> Anything in this section that does not work on your machine is a bug in this README. Fix it in the
 > pull request you are already working on: the Definition of Done for the scaffold is that **another
-> team member** can get from clone to a running API using only this section.
+> team member** can get from clone to a running app using only this section.
 
 ---
 
@@ -169,6 +294,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 | `npm run test:integration`   | Integration and cross-tenant suites                  |
 | `npm run db:up`              | Starts PostgreSQL                                    |
 | `npm run db:down`            | Stops it, keeping the data                           |
+| `npm run db:migrate:deploy`  | Applies the committed migrations — use after a pull  |
 | `npm run db:migrate`         | Creates and applies a migration from schema changes  |
 | `npm run db:seed`            | Imports both condominiums; safe to re-run            |
 | `npm run db:reset`           | Drops, re-migrates and re-seeds. Destroys local data |
@@ -224,6 +350,21 @@ dependencies, with nothing from Expo or React Native in it.
 ---
 
 ## When something breaks
+
+**`failed to connect to the docker API` / `Cannot connect to the Docker daemon`.** Docker Desktop is
+not running. Open it, wait for it to say it is running, and repeat the command.
+
+**`EBADENGINE` / `Unsupported engine` warning during `npm install`.** You are not on Node 24. It is
+only a warning, but do not ignore it: `nvm use 24`, then delete `node_modules` and install again.
+
+**Port 3333 or 8081 already in use.** An API or Expo from an earlier session is still running —
+often a leftover process after closing a terminal. Stop it, or change `PORT` in `.env` (and the port
+in `apps/app/.env` to match).
+
+**The app says _API indisponível_ but the API is running.** Check that `EXPO_PUBLIC_API_URL` in
+`apps/app/.env` points at it, and restart Expo after changing that file — it is read when Expo starts.
+In the browser, the page's origin must also be in `CORS_ALLOWED_ORIGINS` in the root `.env`
+(`http://localhost:8081` is there by default).
 
 **`Recusando iniciar` / `Refusing to start` on boot.** Read the message: it names the variable. The
 API validates its configuration before opening a port, so a missing or invalid value stops it here
