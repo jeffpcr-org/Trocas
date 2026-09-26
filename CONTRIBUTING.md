@@ -85,14 +85,14 @@ immediately afterwards so the fix is not lost on the next release.
 
 Every pull request runs five independent jobs. All of them must pass.
 
-| Job                      | What it does                                                       |
-| :----------------------- | :----------------------------------------------------------------- |
-| `Repository hygiene`     | Fails if a `.env`, key or certificate is tracked in Git            |
-| `Format, lint and types` | Prettier, ESLint and `tsc`                                         |
-| `Dependency advisories`  | `npm audit --audit-level=high`                                     |
-| `Tests`                  | Migrations, seed of both condominiums, unit and integration suites |
-| `Build`                  | Compiles the contract package and the API                          |
-| `Gitflow rules`          | Branch name and pull request target                                |
+| Job                      | What it does                                                      |
+| :----------------------- | :---------------------------------------------------------------- |
+| `Repository hygiene`     | Fails if a `.env`, key or certificate is tracked in Git           |
+| `Format, lint and types` | Prettier, ESLint and `tsc`                                        |
+| `Dependency advisories`  | `npm audit --audit-level=high`                                    |
+| `Tests`                  | Migrations, seed, API unit and integration suites, app Jest suite |
+| `Build`                  | Compiles the contract package and the API                         |
+| `Gitflow rules`          | Branch name and pull request target                               |
 
 Run the same set locally before pushing:
 

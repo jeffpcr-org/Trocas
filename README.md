@@ -23,14 +23,14 @@ two CSV files under [`data/`](data).
 
 ## Stack
 
-| Layer      | Choice                              | RFC |
-| :--------- | :---------------------------------- | :-- |
-| API        | Node.js 24 · TypeScript · Fastify 5 | D3  |
-| Database   | PostgreSQL 18 · Prisma 7            | D4  |
-| Validation | Zod, at every edge                  | D7  |
-| Tests      | Vitest                              | §15 |
-| App        | React Native + Expo — _later epic_  | D5  |
-| Web        | React + Vite — _later epic_         | D6  |
+| Layer      | Choice                                                        | RFC    |
+| :--------- | :------------------------------------------------------------ | :----- |
+| API        | Node.js 24 · TypeScript · Fastify 5                           | D3     |
+| Database   | PostgreSQL 18 · Prisma 7                                      | D4     |
+| Validation | Zod, at every edge                                            | D7     |
+| Tests      | Vitest (API) · Jest + Testing Library (app)                   | §15    |
+| App + Web  | Expo SDK 57 · React Native · Expo Router · `react-native-web` | D5, D6 |
+| Data layer | TanStack Query, responses validated by `@trocas/contract`     | D7     |
 
 ---
 
@@ -77,6 +77,20 @@ curl -s localhost:3333/health
 
 `authMode: "mock"` is what tells the clients to render the seed-user selector. If it ever says
 anything else, the selector disappears — that is the point.
+
+### The app (phone and browser)
+
+With the API running, in a second terminal:
+
+```bash
+cp apps/app/.env.example apps/app/.env
+npm run dev --workspace @trocas/app
+```
+
+Press `w` to open it in the browser, or scan the QR code with [Expo Go](https://expo.dev/go) on
+your phone. A phone cannot reach `localhost` on your machine — see
+[apps/app/README.md](apps/app/README.md#pointing-the-app-at-the-api) for the address to use, and for
+the app's folder structure and conventions.
 
 > Anything in this list that does not work on your machine is a bug in this README. Fix it in the
 > pull request you are already working on: the Definition of Done for the scaffold is that **another
@@ -143,21 +157,22 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 
 ## Commands
 
-| Command                    | What it does                                         |
-| :------------------------- | :--------------------------------------------------- |
-| `npm run dev`              | API with reload on change                            |
-| `npm run build`            | Compiles the contract package and the API            |
-| `npm start`                | Runs the compiled build                              |
-| `npm run verify`           | Everything CI runs: format, lint, types, tests       |
-| `npm test`                 | Unit and integration suites                          |
-| `npm run test:unit`        | Unit suite only — no database needed                 |
-| `npm run test:integration` | Integration and cross-tenant suites                  |
-| `npm run db:up`            | Starts PostgreSQL                                    |
-| `npm run db:down`          | Stops it, keeping the data                           |
-| `npm run db:migrate`       | Creates and applies a migration from schema changes  |
-| `npm run db:seed`          | Imports both condominiums; safe to re-run            |
-| `npm run db:reset`         | Drops, re-migrates and re-seeds. Destroys local data |
-| `npm run db:studio`        | Opens Prisma Studio to browse the database           |
+| Command                      | What it does                                         |
+| :--------------------------- | :--------------------------------------------------- |
+| `npm run dev`                | API with reload on change                            |
+| `npm run dev -w @trocas/app` | Expo dev server for the app (phone and browser)      |
+| `npm run build`              | Compiles the contract package and the API            |
+| `npm start`                  | Runs the compiled build                              |
+| `npm run verify`             | Everything CI runs: format, lint, types, tests       |
+| `npm test`                   | Unit and integration suites                          |
+| `npm run test:unit`          | Unit suite only — no database needed                 |
+| `npm run test:integration`   | Integration and cross-tenant suites                  |
+| `npm run db:up`              | Starts PostgreSQL                                    |
+| `npm run db:down`            | Stops it, keeping the data                           |
+| `npm run db:migrate`         | Creates and applies a migration from schema changes  |
+| `npm run db:seed`            | Imports both condominiums; safe to re-run            |
+| `npm run db:reset`           | Drops, re-migrates and re-seeds. Destroys local data |
+| `npm run db:studio`          | Opens Prisma Studio to browse the database           |
 
 ---
 
@@ -166,6 +181,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 ```
 Trocas/
 ├── apps/
+│   ├── app/                  # Expo client: Android, iOS and web from one codebase
 │   └── api/                  # the whole server — one deployable unit
 │       ├── prisma/           # schema, migrations, seed
 │       ├── src/
@@ -202,7 +218,8 @@ The repository layout is deliberately not a hosting constraint:
 - Configuration is entirely environment variables (RFC-001 D9), so the same build runs locally and
   on a host without a code change.
 
-Adding the app and the web later changes none of that.
+Adding the app changed none of that: the image's production install still pulls only the API's
+dependencies, with nothing from Expo or React Native in it.
 
 ---
 
