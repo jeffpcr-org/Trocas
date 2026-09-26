@@ -31,13 +31,16 @@ jobs:
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Refuse committed secrets and key material
+        # `.env.example` is the one allowed name, at any depth: each workspace documents its own
+        # variables with placeholders (the app's lives in apps/app). Every other `.env*` — `.env`,
+        # `.env.local`, `.env.production` — is still refused wherever it sits.
         run: |
           set -euo pipefail
           offenders="$(git ls-files -- \
             '.env' '**/.env' '.env.*' '**/.env.*' \
             '*.pem' '**/*.pem' '*.key' '**/*.key' '*.p12' '**/*.p12' \
             '*.pfx' '**/*.pfx' '*.jks' '**/*.jks' \
-            ':!:.env.example' || true)"
+            ':(exclude,glob)**/.env.example' || true)"
           if [ -n "$offenders" ]; then
             echo "::error::Secret or key material is tracked in Git:"
             echo "$offenders"
