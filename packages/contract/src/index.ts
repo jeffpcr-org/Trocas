@@ -17,4 +17,8 @@ export * from './health.js';
 export * from './profile.js';
 export * from './residents.js';
 export * from './categories.js';
+export * from './listings.js';
+export * from './exchanges.js';
+export * from './notices.js';
+export * from './manager.js';
 export * from './dev.js';

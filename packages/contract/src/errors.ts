@@ -22,6 +22,12 @@ export const ERROR_CODES = [
   /** The role is not allowed to perform this action. */
   'forbidden_role',
   /**
+   * The caller is in the right condominium and has the right role, but is not allowed to act on this
+   * particular object — editing a neighbour's listing, for instance. Only used where the object is
+   * already visible to the caller; where its very existence is private the answer is `not_found`.
+   */
+  'forbidden',
+  /**
    * The object does not exist — or exists in another condominium, which the caller is not told
    * apart from the first case. A 403 here would confirm the id exists somewhere.
    */
