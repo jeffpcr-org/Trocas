@@ -146,4 +146,16 @@ export default tseslint.config(
       'no-console': 'off',
     },
   },
+
+  // Expo config plugins run in Node while `expo prebuild` generates the native project. They are
+  // CommonJS because Expo loads them with `require`, and they are not part of the app's tsconfig.
+  {
+    files: ['apps/app/plugins/*.js'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: {
+      'no-restricted-syntax': 'off',
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
 );
