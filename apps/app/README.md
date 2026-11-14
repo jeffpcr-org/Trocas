@@ -65,14 +65,22 @@ Lint runs from the root (`npm run lint`), like the rest of the monorepo.
 apps/app/
 ├── src/
 │   ├── app/                 # ROUTES ONLY (Expo Router). Each file re-exports a screen.
-│   │   ├── _layout.tsx      #   root layout: providers, status bar, navigator
-│   │   ├── index.tsx        #   "/"  → features/home
+│   │   ├── _layout.tsx      #   root layout: providers, status bar, protected navigator
+│   │   ├── index.tsx        #   "/"  → the picker, or the board once somebody is selected
+│   │   ├── identity.tsx     #   development user picker
+│   │   ├── (tabs)/          #   board · exchanges · profile
+│   │   ├── listing/         #   new, [id]
+│   │   ├── exchange/[id]/   #   index (detail), chat
+│   │   ├── resident/[id]    #   a neighbour's public profile
 │   │   └── +not-found.tsx   #   unknown URL
 │   │
 │   ├── features/            # One folder per product feature. Most new code goes here.
-│   │   ├── home/
-│   │   │   ├── screens/     #   full screens, composed from components
-│   │   │   └── index.ts     #   the feature's public surface
+│   │   ├── session/         #   who the app acts as (mock identity), the picker
+│   │   ├── board/           #   the listings board: search, filters, cards
+│   │   ├── listing/         #   one listing, and publishing a new one
+│   │   ├── exchanges/       #   my exchanges, the detail with its actions, the chat
+│   │   ├── profile/         #   my profile and a neighbour's public profile
+│   │   ├── taxonomy/        #   categories and skills
 │   │   └── health/
 │   │       ├── components/  #   UI that only this feature uses
 │   │       ├── hooks/       #   React Query hooks wrapping the endpoints
@@ -159,6 +167,35 @@ Example: the residents list.
   `accessibilityRole` and label. `Text` marks titles as headers for screen readers.
 - **Language:** code, identifiers and comments in English; everything the person reads in pt-BR,
   from `src/i18n`.
+
+## Building an Android APK
+
+`expo prebuild` generates `android/` (git-ignored work, not committed) and Gradle builds the release APK.
+Two things are specific to this repository:
+
+- **JDK 17.** The Android Gradle plugin does not accept a newer JDK such as 26.
+- **A short path on Windows.** Native libraries such as `react-native-gesture-handler` generate file names
+  that pass Windows' 260-character limit when the project sits in a deep folder
+  (`C:\Users\you\Desktop\Some folder\Trocas`), and the build fails with
+  `Filename longer than 260 characters`. Build from a copy near the drive root, such as `C:\t`.
+
+```bash
+cd apps/app
+npx expo prebuild --platform android --no-install
+cd android && ./gradlew assembleRelease   # .\gradlew.bat on Windows
+# -> app/build/outputs/apk/release/app-release.apk
+```
+
+The release build reads `EXPO_PUBLIC_API_URL` at build time and refuses plain `http://` to anything but
+localhost, so the APK is built against `http://localhost:3333` and reaches the API over USB:
+
+```bash
+adb reverse tcp:3333 tcp:3333
+```
+
+`plugins/with-localhost-cleartext.js` is what lets Android send plain http to `localhost` and
+`127.0.0.1` — and only those. Remove it once the API is served over https. The APK is signed with the
+debug key, which is fine for a demo and not for a store.
 
 ## Rules that are not style preferences
 
