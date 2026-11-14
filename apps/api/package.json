@@ -19,6 +19,7 @@
     "db:reset": "tsx scripts/prisma.ts migrate reset --force && npm run db:seed",
     "db:studio": "tsx scripts/prisma.ts studio",
     "db:seed": "tsx --env-file-if-exists=../../.env prisma/seed.ts",
+    "db:seed:demo": "tsx --env-file-if-exists=../../.env prisma/seed-demo.ts",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",

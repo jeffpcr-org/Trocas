@@ -130,7 +130,12 @@ export default tseslint.config(
 
   // Tests set up their own environment, and seed scripts are CLIs that report on stdout.
   {
-    files: ['apps/api/tests/**/*.ts', 'apps/api/prisma/seed.ts', 'apps/api/scripts/**/*.ts'],
+    files: [
+      'apps/api/tests/**/*.ts',
+      'apps/api/prisma/seed.ts',
+      'apps/api/prisma/seed-demo.ts',
+      'apps/api/scripts/**/*.ts',
+    ],
     rules: {
       'no-restricted-syntax': 'off',
       'no-console': 'off',
