@@ -2,7 +2,10 @@ import type { FastifyInstance } from 'fastify';
 import type { RouteContext } from '../http/context.js';
 import { registerCategoryRoutes } from './categories.js';
 import { registerDevRoutes } from './dev.js';
+import { registerExchangeRoutes } from './exchanges.js';
 import { registerHealthRoutes } from './health.js';
+import { registerListingRoutes } from './listings.js';
+import { registerManagerRoutes } from './manager.js';
 import { registerMeRoutes } from './me.js';
 import { registerResidentRoutes } from './residents.js';
 
@@ -18,6 +21,9 @@ export function registerRoutes(app: FastifyInstance, context: RouteContext): voi
   registerMeRoutes(app, context);
   registerResidentRoutes(app, context);
   registerCategoryRoutes(app, context);
+  registerListingRoutes(app, context);
+  registerExchangeRoutes(app, context);
+  registerManagerRoutes(app, context);
 
   if (context.config.authMode === 'mock') {
     registerDevRoutes(app, context);

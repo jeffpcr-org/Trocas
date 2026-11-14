@@ -18,6 +18,8 @@ export function errorMessage(code: AnyErrorCode): string {
       return 'Sessão ambígua: escolha o condomínio do usuário de teste.';
     case 'forbidden_role':
       return 'Seu perfil não tem permissão para esta ação.';
+    case 'forbidden':
+      return 'Você não pode fazer isso com este item.';
     case 'not_found':
       return 'Não encontramos o que você procurava.';
     case 'conflict':

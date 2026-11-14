@@ -19,6 +19,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   session_invalid: 401,
   session_ambiguous: 401,
   forbidden_role: 403,
+  forbidden: 403,
   not_found: 404,
   conflict: 409,
   rule_violation: 422,
@@ -90,6 +91,10 @@ export const errors = {
 
   forbiddenRole: (): AppError =>
     new AppError('forbidden_role', 'Your role is not allowed to perform this action.'),
+
+  /** For an object the caller can already see but may not change (a neighbour's listing). */
+  forbidden: (): AppError =>
+    new AppError('forbidden', 'You are not allowed to do this to that object.'),
 
   /**
    * Used both for "does not exist" and for "exists in another condominium". The caller cannot tell

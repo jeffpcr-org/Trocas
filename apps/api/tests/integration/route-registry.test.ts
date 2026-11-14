@@ -41,17 +41,40 @@ it('every route in the registry is actually served', () => {
   expect(missing, 'Declared in the registry but not reachable.').toEqual([]);
 });
 
-it('declares the Sprint 1 surface and nothing more', () => {
+it('declares the current surface (epics A to D and F) and nothing more', () => {
   // A deliberate inventory. Adding a route is a decision, so it should require editing this list and
   // noticing that you did.
   expect(server.registry.all().map(key).sort()).toEqual([
     'GET /api/v1/categories',
     'GET /api/v1/dev/seed-users',
+    'GET /api/v1/exchanges',
+    'GET /api/v1/exchanges/:id',
+    'GET /api/v1/exchanges/:id/messages',
+    'GET /api/v1/listings',
+    'GET /api/v1/listings/:id',
+    'GET /api/v1/manager/exchanges',
+    'GET /api/v1/manager/notices',
+    'GET /api/v1/manager/ranking',
     'GET /api/v1/me',
     'GET /api/v1/me/profile',
+    'GET /api/v1/notices',
     'GET /api/v1/residents',
     'GET /api/v1/residents/:id',
     'GET /health',
+    'PATCH /api/v1/listings/:id',
+    'PATCH /api/v1/manager/notices/:id',
     'PATCH /api/v1/me/profile',
+    'POST /api/v1/exchanges',
+    'POST /api/v1/exchanges/:id/accept',
+    'POST /api/v1/exchanges/:id/cancel',
+    'POST /api/v1/exchanges/:id/confirm',
+    'POST /api/v1/exchanges/:id/decline',
+    'POST /api/v1/exchanges/:id/messages',
+    'POST /api/v1/exchanges/:id/review',
+    'POST /api/v1/exchanges/:id/schedule',
+    'POST /api/v1/listings',
+    'POST /api/v1/listings/:id/close',
+    'POST /api/v1/manager/notices',
+    'POST /api/v1/manager/notices/:id/unpublish',
   ]);
 });

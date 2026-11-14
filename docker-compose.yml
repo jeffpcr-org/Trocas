@@ -1,5 +1,10 @@
-# Local dependencies only. The API and the clients run natively on the host, so
-# editing code does not mean rebuilding an image (RFC-001 D8).
+# By default this starts local dependencies only: the API and the clients run natively on the host,
+# so editing code does not mean rebuilding an image (RFC-001 D8).
+#
+#   npm run db:up      -> PostgreSQL only (day-to-day development)
+#   npm run stack:up   -> PostgreSQL + the API in a container (demos, and the Android app)
+#
+# The API containers sit behind the `api` profile, so a plain `docker compose up` never builds them.
 #
 # Credentials come from .env and have no defaults here: the `:?` suffix makes
 # compose stop with an explanatory error instead of falling back to a password
@@ -37,6 +42,83 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+
+  # One-shot job: applies the migrations, seeds the two condominiums and, unless SEED_DEMO=false, the
+  # demo board. Runs from the image's `build` stage because the Prisma CLI and the seed scripts are
+  # development tooling and are deliberately absent from the runtime image. Every step is idempotent,
+  # so `stack:up` can be run any number of times.
+  api-setup:
+    profiles: ['api']
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    image: trocas-api-setup
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: development
+      POSTGRES_HOST: postgres
+      # Inside the compose network the database listens on its own port, not on the host's mapping.
+      POSTGRES_PORT: '5432'
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env (see .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env (see .env.example)}
+      SEED_DEMO: ${SEED_DEMO:-true}
+    command:
+      - sh
+      - -c
+      - >-
+        npm run db:migrate:deploy --workspace @trocas/api &&
+        npm run db:seed --workspace @trocas/api &&
+        if [ "$$SEED_DEMO" = "true" ]; then npm run db:seed:demo --workspace @trocas/api; fi
+    restart: 'no'
+
+  api:
+    profiles: ['api']
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    image: trocas-api
+    container_name: trocas-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api-setup:
+        condition: service_completed_successfully
+    environment:
+      # `development`, not the image's `production`: this project has no platform integration, so the
+      # API can only run with the mocked identity, and the API itself refuses mock mode under
+      # `production` (src/bootstrap/auth-mode.ts). That refusal is a safety net worth keeping — which is
+      # also why the port below is published to the loopback interface only.
+      NODE_ENV: development
+      TROCAS_AUTH_MODE: mock
+      HOST: 0.0.0.0
+      PORT: '3333'
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: '5432'
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env (see .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env (see .env.example)}
+    ports:
+      # Loopback only. The mocked identity lets any caller act as any resident, so this API must not be
+      # reachable from the network. A phone reaches it over USB with `adb reverse tcp:3333 tcp:3333`.
+      - '127.0.0.1:${PORT:-3333}:3333'
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3333/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
 
 volumes:
   postgres-data:

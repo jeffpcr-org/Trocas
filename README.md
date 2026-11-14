@@ -154,6 +154,37 @@ curl -s localhost:3333/health
 `authMode: "mock"` is what tells the clients to render the seed-user selector. If it ever says
 anything else, the selector disappears — that is the point.
 
+#### Alternative: the API in Docker
+
+Steps 4 to 6 can be replaced by one command, which builds the API into an image and runs it next to
+PostgreSQL. This is the setup to use for a demo, and the one the Android app expects:
+
+```bash
+npm run stack:up
+```
+
+It starts PostgreSQL, applies the migrations, seeds both condominiums **and a demo board** (listings,
+exchanges, chat and reviews for the four personas), then starts the API on `127.0.0.1:3333`. Every step
+is idempotent, so running it again is safe. The first run downloads the Node image and installs the
+dependencies inside the image, which takes a few minutes. Set `SEED_DEMO=false` in `.env` to skip the
+demo board.
+
+|                      |                                        |
+| :------------------- | :------------------------------------- |
+| `npm run stack:up`   | Builds and starts PostgreSQL + the API |
+| `npm run stack:logs` | Follows the API's log                  |
+| `npm run stack:down` | Stops both (the data is kept)          |
+
+The container runs with `NODE_ENV=development` and the mocked identity, because this project has no
+platform integration and the API refuses mock mode under `production`. For the same reason the port is
+published to the loopback interface only: anyone who can reach it can act as any resident.
+
+To load the demo board into a database you started with `npm run db:up` instead:
+
+```bash
+npm run db:seed:demo
+```
+
 ### 7. Start the app
 
 In a **second terminal**, create the app's configuration and start Expo:
@@ -282,23 +313,27 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 
 ## Commands
 
-| Command                      | What it does                                         |
-| :--------------------------- | :--------------------------------------------------- |
-| `npm run dev`                | API with reload on change                            |
-| `npm run dev -w @trocas/app` | Expo dev server for the app (phone and browser)      |
-| `npm run build`              | Compiles the contract package and the API            |
-| `npm start`                  | Runs the compiled build                              |
-| `npm run verify`             | Everything CI runs: format, lint, types, tests       |
-| `npm test`                   | Unit and integration suites                          |
-| `npm run test:unit`          | Unit suite only — no database needed                 |
-| `npm run test:integration`   | Integration and cross-tenant suites                  |
-| `npm run db:up`              | Starts PostgreSQL                                    |
-| `npm run db:down`            | Stops it, keeping the data                           |
-| `npm run db:migrate:deploy`  | Applies the committed migrations — use after a pull  |
-| `npm run db:migrate`         | Creates and applies a migration from schema changes  |
-| `npm run db:seed`            | Imports both condominiums; safe to re-run            |
-| `npm run db:reset`           | Drops, re-migrates and re-seeds. Destroys local data |
-| `npm run db:studio`          | Opens Prisma Studio to browse the database           |
+| Command                      | What it does                                           |
+| :--------------------------- | :----------------------------------------------------- |
+| `npm run dev`                | API with reload on change                              |
+| `npm run dev -w @trocas/app` | Expo dev server for the app (phone and browser)        |
+| `npm run build`              | Compiles the contract package and the API              |
+| `npm start`                  | Runs the compiled build                                |
+| `npm run verify`             | Everything CI runs: format, lint, types, tests         |
+| `npm test`                   | Unit and integration suites                            |
+| `npm run test:unit`          | Unit suite only — no database needed                   |
+| `npm run test:integration`   | Integration and cross-tenant suites                    |
+| `npm run db:up`              | Starts PostgreSQL                                      |
+| `npm run db:down`            | Stops it, keeping the data                             |
+| `npm run db:migrate:deploy`  | Applies the committed migrations — use after a pull    |
+| `npm run db:migrate`         | Creates and applies a migration from schema changes    |
+| `npm run db:seed`            | Imports both condominiums; safe to re-run              |
+| `npm run db:seed:demo`       | Adds the demo board (listings, exchanges); re-runnable |
+| `npm run stack:up`           | PostgreSQL + the API in Docker, migrated and seeded    |
+| `npm run stack:down`         | Stops that stack, keeping the data                     |
+| `npm run stack:logs`         | Follows the containerised API's log                    |
+| `npm run db:reset`           | Drops, re-migrates and re-seeds. Destroys local data   |
+| `npm run db:studio`          | Opens Prisma Studio to browse the database             |
 
 ---
 
