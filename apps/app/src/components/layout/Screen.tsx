@@ -10,6 +10,8 @@ export interface ScreenProps {
   readonly header?: ReactNode;
   /** Scrolls by default. Turn off for screens that manage their own list. */
   readonly scroll?: boolean;
+  /** Use the wider content cap on a desktop window (see `Container`). */
+  readonly wide?: boolean;
 }
 
 /**
@@ -17,9 +19,13 @@ export interface ScreenProps {
  * scrolling, and the responsive `Container`. A screen starts with `<Screen>` and does not repeat
  * any of this.
  */
-export function Screen({ children, header, scroll = true }: ScreenProps) {
+export function Screen({ children, header, scroll = true, wide = false }: ScreenProps) {
   const styles = useStyles();
-  const body = <Container style={styles.content}>{children}</Container>;
+  const body = (
+    <Container wide={wide} style={styles.content}>
+      {children}
+    </Container>
+  );
 
   return (
     <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>

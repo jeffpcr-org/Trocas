@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createQueryClient } from '@/api';
+import { SessionProvider } from '@/features/session';
 
 /**
  * Everything the whole tree needs, in one wrapper, so `_layout.tsx` stays a layout and tests can
@@ -25,7 +26,9 @@ export function AppProviders({ children }: { readonly children: ReactNode }) {
 
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <SessionProvider>{children}</SessionProvider>
+      </QueryClientProvider>
     </SafeAreaProvider>
   );
 }

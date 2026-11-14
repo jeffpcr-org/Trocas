@@ -4,47 +4,54 @@
  * Components read these through `useTheme()` and never hard-code a hex value or a pixel number.
  * That is what lets dark mode, a rebrand or a spacing tweak be a change to this file instead of a
  * search through every screen.
+ *
+ * The palette is the one the client approved in the prototype: a warm paper background, forest green
+ * for the brand and for offers, and clay for requests.
  */
 
 const palette = {
-  teal50: '#F0FDFA',
-  teal100: '#CCFBF1',
-  teal600: '#0D9488',
-  teal700: '#0F766E',
-  teal300: '#5EEAD4',
-  teal900: '#134E4A',
+  // Light
+  paper: '#F4F0E6',
+  paperDeep: '#ECE6D9',
+  white: '#FFFFFF',
+  ink: '#1F2A24',
+  inkMuted: '#5A635D',
+  line: '#E2DBCC',
+  forest: '#2F5D4A',
+  forestSoft: '#DCEBE2',
+  forestInk: '#1F4A38',
+  clay: '#7A3414',
+  claySoft: '#F6DFCF',
+  gold: '#A8741C',
+  brick: '#9B2C1F',
+  brickSoft: '#F7DAD5',
+  terracotta: '#B4532A',
 
-  slate0: '#FFFFFF',
-  slate50: '#F8FAFC',
-  slate100: '#F1F5F9',
-  slate200: '#E2E8F0',
-  slate400: '#94A3B8',
-  slate500: '#64748B',
-  slate700: '#334155',
-  slate800: '#1E293B',
-  slate900: '#0F172A',
-  slate950: '#020617',
-
-  green100: '#DCFCE7',
-  green700: '#15803D',
-  green300: '#86EFAC',
-  green950: '#052E16',
-
-  amber100: '#FEF3C7',
-  amber800: '#92400E',
-  amber300: '#FCD34D',
-  amber950: '#451A03',
-
-  red100: '#FEE2E2',
-  red700: '#B91C1C',
-  red300: '#FCA5A5',
-  red950: '#450A0A',
+  // Dark
+  nightBackground: '#141916',
+  nightSurface: '#1D2420',
+  nightSurfaceDeep: '#262E29',
+  nightLine: '#2F3833',
+  nightInk: '#ECE8DF',
+  nightInkMuted: '#A3ACA5',
+  mint: '#8CC4A6',
+  mintSoft: '#23392E',
+  mintInk: '#A8D8BD',
+  peach: '#F2B795',
+  peachSoft: '#3D2519',
+  amber: '#E0A84A',
+  salmon: '#F08A7A',
+  salmonSoft: '#3D1F1A',
+  apricot: '#E9A27C',
 } as const;
 
 /**
- * Semantic colours. Components ask for `danger` or `textMuted`, never for `red700`: the name says
- * what the colour is for, so the dark theme can map it to a different shade without a component
+ * Semantic colours. Components ask for `danger` or `textMuted`, never for a palette name: the name
+ * says what the colour is for, so the dark theme can map it to a different shade without a component
  * noticing.
+ *
+ * `success` / `warning` double as the offer and request colours on the board: green is "sei fazer",
+ * clay is "preciso de".
  */
 export interface ColorTokens {
   readonly background: string;
@@ -62,42 +69,50 @@ export interface ColorTokens {
   readonly warningSoft: string;
   readonly danger: string;
   readonly dangerSoft: string;
+  /** The star of a rating. */
+  readonly star: string;
+  /** The logo's second colour (terracotta), the one that is not the brand green. */
+  readonly accent: string;
 }
 
 export const lightColors: ColorTokens = {
-  background: palette.slate50,
-  surface: palette.slate0,
-  surfaceMuted: palette.slate100,
-  border: palette.slate200,
-  text: palette.slate900,
-  textMuted: palette.slate500,
-  primary: palette.teal700,
-  primarySoft: palette.teal50,
-  onPrimary: palette.slate0,
-  success: palette.green700,
-  successSoft: palette.green100,
-  warning: palette.amber800,
-  warningSoft: palette.amber100,
-  danger: palette.red700,
-  dangerSoft: palette.red100,
+  background: palette.paper,
+  surface: palette.white,
+  surfaceMuted: palette.paperDeep,
+  border: palette.line,
+  text: palette.ink,
+  textMuted: palette.inkMuted,
+  primary: palette.forest,
+  primarySoft: palette.forestSoft,
+  onPrimary: palette.white,
+  success: palette.forestInk,
+  successSoft: palette.forestSoft,
+  warning: palette.clay,
+  warningSoft: palette.claySoft,
+  danger: palette.brick,
+  dangerSoft: palette.brickSoft,
+  star: palette.gold,
+  accent: palette.terracotta,
 };
 
 export const darkColors: ColorTokens = {
-  background: palette.slate950,
-  surface: palette.slate900,
-  surfaceMuted: palette.slate800,
-  border: palette.slate700,
-  text: palette.slate50,
-  textMuted: palette.slate400,
-  primary: palette.teal300,
-  primarySoft: palette.teal900,
-  onPrimary: palette.slate950,
-  success: palette.green300,
-  successSoft: palette.green950,
-  warning: palette.amber300,
-  warningSoft: palette.amber950,
-  danger: palette.red300,
-  dangerSoft: palette.red950,
+  background: palette.nightBackground,
+  surface: palette.nightSurface,
+  surfaceMuted: palette.nightSurfaceDeep,
+  border: palette.nightLine,
+  text: palette.nightInk,
+  textMuted: palette.nightInkMuted,
+  primary: palette.mint,
+  primarySoft: palette.mintSoft,
+  onPrimary: palette.nightBackground,
+  success: palette.mintInk,
+  successSoft: palette.mintSoft,
+  warning: palette.peach,
+  warningSoft: palette.peachSoft,
+  danger: palette.salmon,
+  dangerSoft: palette.salmonSoft,
+  star: palette.amber,
+  accent: palette.apricot,
 };
 
 /** A 4-point scale. Use the step, not the number: `spacing.md`, not `16`. */
@@ -156,6 +171,19 @@ export const contentMaxWidth: Record<Breakpoint, number | undefined> = {
   medium: 720,
   expanded: 1120,
 };
+
+/**
+ * The cap for screens that are worked in rather than read — the manager's panel, with a table and a
+ * second column — where 1120 would waste a laptop screen. Only `expanded` differs: below it the layout
+ * is a single column and the regular cap already fits.
+ */
+export const wideContentMaxWidth: Record<Breakpoint, number | undefined> = {
+  ...contentMaxWidth,
+  expanded: 1360,
+};
+
+/** Width of the navigation rail on a desktop-sized window. */
+export const sidebarWidth = 220;
 
 /** Horizontal gutter per breakpoint: 16 on a phone, more as the screen grows. */
 export const screenGutter: Record<Breakpoint, number> = {
