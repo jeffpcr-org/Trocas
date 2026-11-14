@@ -72,6 +72,145 @@ export async function resolveSession(
   return { userId: user.id, condominiumId: user.condominiumId, role: user.role };
 }
 
+export const BRUNO = 'usr_bruno';
+
+/** The internal id of a seed user in one condominium. */
+export async function userIdIn(
+  database: Database,
+  condominiumExternalId: string,
+  externalUserId: string,
+): Promise<string> {
+  const user = await database.user.findFirstOrThrow({
+    where: { externalUserId, condominium: { externalId: condominiumExternalId } },
+    select: { id: true },
+  });
+  return user.id;
+}
+
+export interface MarketFixture {
+  readonly listingId: string;
+  /** An open exchange between Clara and Seu João. */
+  readonly exchangeId: string;
+  /** A notice the manager published, so the notice routes have something to probe. */
+  readonly noticeId: string;
+}
+
+/**
+ * One listing by Seu João and one open exchange on it by Clara, in the given condominium.
+ *
+ * The isolation suite needs something to be isolated: a collection that is empty in both condominiums
+ * is trivially disjoint. Fixtures are created here and removed by `removeMarketFixtures`, rather than
+ * living in the seed, because the seed is reapplied on every run and other suites assert that nobody
+ * has reviews or exchanges yet.
+ */
+export async function createMarketFixture(
+  database: Database,
+  condominiumExternalId: string,
+): Promise<MarketFixture> {
+  const condominium = await database.condominium.findUniqueOrThrow({
+    where: { externalId: condominiumExternalId },
+    select: { id: true },
+  });
+  const category = await database.category.findFirstOrThrow({ select: { id: true } });
+  const joao = await userIdIn(database, condominiumExternalId, JOAO);
+  const clara = await userIdIn(database, condominiumExternalId, CLARA);
+
+  const listing = await database.listing.create({
+    data: {
+      condominiumId: condominium.id,
+      authorId: joao,
+      categoryId: category.id,
+      kind: 'offer',
+      title: 'Fixture: conserto de móveis',
+      description: 'Anúncio criado pelo teste e removido ao final.',
+      status: 'active',
+    },
+    select: { id: true },
+  });
+
+  const exchange = await database.exchange.create({
+    data: {
+      condominiumId: condominium.id,
+      listingId: listing.id,
+      requesterId: clara,
+      providerId: joao,
+      status: 'requested',
+    },
+    select: { id: true },
+  });
+
+  // One completed exchange too, so the manager's ranking and log are not empty and "disjoint" means
+  // something. It counts for Clara and for Seu João.
+  const completedAt = new Date();
+  await database.exchange.create({
+    data: {
+      condominiumId: condominium.id,
+      listingId: listing.id,
+      requesterId: clara,
+      providerId: joao,
+      status: 'completed',
+      scheduledFor: new Date(completedAt.getTime() - 60_000),
+      place: 'Hall',
+      requesterConfirmedAt: completedAt,
+      providerConfirmedAt: completedAt,
+      completedAt,
+    },
+  });
+
+  const notice = await database.notice.create({
+    data: {
+      condominiumId: condominium.id,
+      authorId: await userIdIn(database, condominiumExternalId, ANA),
+      title: 'Fixture: aviso do síndico',
+      body: 'Aviso criado pelo teste e removido ao final.',
+      publishedAt: new Date(),
+    },
+    select: { id: true },
+  });
+
+  return { listingId: listing.id, exchangeId: exchange.id, noticeId: notice.id };
+}
+
+/**
+ * Removes everything a suite created, children first: the schema restricts deleting a parent.
+ *
+ * Notices are removed by id; the audit entries written about them are removed with them, since the
+ * audit log has no foreign key to a notice and would otherwise outlive the suite.
+ */
+export async function removeMarketData(
+  database: Database,
+  ids: { listingIds: readonly string[]; noticeIds?: readonly string[] },
+): Promise<void> {
+  const noticeIds = [...(ids.noticeIds ?? [])];
+  if (noticeIds.length > 0) {
+    await database.auditLog.deleteMany({ where: { objectId: { in: noticeIds } } });
+    await database.notice.deleteMany({ where: { id: { in: noticeIds } } });
+  }
+
+  const listingIds = [...ids.listingIds];
+  if (listingIds.length === 0) return;
+
+  const exchanges = await database.exchange.findMany({
+    where: { listingId: { in: listingIds } },
+    select: { id: true },
+  });
+  const exchangeIds = exchanges.map((exchange) => exchange.id);
+
+  await database.review.deleteMany({ where: { exchangeId: { in: exchangeIds } } });
+  await database.exchangeMessage.deleteMany({ where: { exchangeId: { in: exchangeIds } } });
+  await database.exchange.deleteMany({ where: { id: { in: exchangeIds } } });
+  await database.listing.deleteMany({ where: { id: { in: listingIds } } });
+}
+
+/** A category id from the taxonomy, for creating listings through the API. */
+export async function someCategoryId(database: Database): Promise<string> {
+  const category = await database.category.findFirstOrThrow({
+    select: { id: true },
+    orderBy: { sortOrder: 'asc' },
+  });
+  return category.id;
+}
+
 /** One resident id from a condominium, for probing a route from the other one. */
 export async function someResidentIdIn(
   database: Database,

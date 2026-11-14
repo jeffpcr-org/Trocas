@@ -1,3 +1,4 @@
+import type { Role } from '@trocas/contract';
 import type { FastifyInstance, RouteHandlerMethod, RouteShorthandOptions } from 'fastify';
 
 /**
@@ -19,6 +20,12 @@ export type RouteScope =
   | 'tenant-collection'
   /** Fetches one object by id; must answer 404 for an id belonging to another condominium. */
   | 'tenant-object'
+  /**
+   * Changes one object by id (accept, cancel, close, send a message…); must answer 404 for an id
+   * belonging to another condominium. Separate from `tenant-object` because the isolation suite cannot
+   * "GET it and expect 200" — it needs a valid body to get past validation, supplied as `samplePayload`.
+   */
+  | 'tenant-action'
   /** A development tool that is only registered when the identity mode is `mock`. */
   | 'mock-only';
 
@@ -26,7 +33,7 @@ export type RouteScope =
  * How the isolation suite obtains an identifier from the *other* condominium for a
  * `tenant-object` route. Every such route needs one, or the suite cannot probe it.
  */
-export type CrossTenantProbe = 'resident';
+export type CrossTenantProbe = 'resident' | 'listing' | 'exchange' | 'notice';
 
 export interface RouteDescriptor {
   readonly method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
@@ -34,6 +41,18 @@ export interface RouteDescriptor {
   readonly url: string;
   readonly scope: RouteScope;
   readonly probe?: CrossTenantProbe;
+  /**
+   * The role the route requires, when it requires one. The isolation suite then acts as that role in
+   * every case it generates, and adds one more: a caller of any *other* role must be answered `403`.
+   * Absent means any role may call it.
+   */
+  readonly role?: Role;
+  /**
+   * A body that passes validation, for `tenant-action` routes. The suite sends it with an id from the
+   * other condominium: if validation ran first and failed, the test would see `400` and prove nothing
+   * about isolation.
+   */
+  readonly samplePayload?: unknown;
   /** One line, for the failure message when a route is missing from the registry. */
   readonly summary: string;
 }
@@ -49,9 +68,12 @@ export class RouteRegistry {
       throw new Error(`Route already registered: ${descriptor.method} ${descriptor.url}`);
     }
 
-    if (descriptor.scope === 'tenant-object' && !descriptor.probe) {
+    if (
+      (descriptor.scope === 'tenant-object' || descriptor.scope === 'tenant-action') &&
+      !descriptor.probe
+    ) {
       throw new Error(
-        `${descriptor.method} ${descriptor.url} is a tenant-object route but declares no cross-tenant probe. ` +
+        `${descriptor.method} ${descriptor.url} is a ${descriptor.scope} route but declares no cross-tenant probe. ` +
           'Without one the isolation suite cannot test it, so the route is refused.',
       );
     }
@@ -69,7 +91,7 @@ export class RouteRegistry {
 
   /** Routes that must answer 401 when no identity is presented. */
   requiringSession(): readonly RouteDescriptor[] {
-    return this.withScope('session', 'own', 'tenant-collection', 'tenant-object');
+    return this.withScope('session', 'own', 'tenant-collection', 'tenant-object', 'tenant-action');
   }
 }
 

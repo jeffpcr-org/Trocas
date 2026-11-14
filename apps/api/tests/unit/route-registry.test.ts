@@ -28,6 +28,32 @@ describe('the route registry', () => {
     ).toThrow(/declares no cross-tenant probe/);
   });
 
+  it('refuses a tenant-action route that declares no cross-tenant probe', () => {
+    const registry = new RouteRegistry();
+
+    expect(() =>
+      registry.add(
+        descriptor({ method: 'POST', url: '/api/v1/things/:id/close', scope: 'tenant-action' }),
+      ),
+    ).toThrow(/declares no cross-tenant probe/);
+  });
+
+  it('treats a tenant-action route as one that needs a session', () => {
+    const registry = new RouteRegistry();
+    registry.add(
+      descriptor({
+        method: 'POST',
+        url: '/api/v1/things/:id/close',
+        scope: 'tenant-action',
+        probe: 'listing',
+      }),
+    );
+
+    expect(registry.requiringSession().map((route) => route.url)).toEqual([
+      '/api/v1/things/:id/close',
+    ]);
+  });
+
   it('accepts a tenant-object route with a probe', () => {
     const registry = new RouteRegistry();
 

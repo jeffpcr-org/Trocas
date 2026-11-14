@@ -1,13 +1,18 @@
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { RouteDescriptor } from '../../src/http/route-registry.js';
 import {
   actingAs,
+  ANA,
+  BRUNO,
   CLARA,
+  createMarketFixture,
   HORIZONTE,
   JARDINS,
+  removeMarketData,
   someResidentIdIn,
   startTestServer,
   testDatabase,
+  type MarketFixture,
 } from './helpers.js';
 
 /**
@@ -24,7 +29,20 @@ import {
 const server = await startTestServer();
 const database = testDatabase();
 
+// One listing, two exchanges and one notice in each condominium, so the collections have something to
+// keep apart and the object routes have something to probe. Removed afterwards.
+const fixtures = new Map<string, MarketFixture>();
+
+beforeAll(async () => {
+  fixtures.set(HORIZONTE, await createMarketFixture(database, HORIZONTE));
+  fixtures.set(JARDINS, await createMarketFixture(database, JARDINS));
+});
+
 afterAll(async () => {
+  await removeMarketData(database, {
+    listingIds: [...fixtures.values()].map((fixture) => fixture.listingId),
+    noticeIds: [...fixtures.values()].map((fixture) => fixture.noticeId),
+  });
   await server.app.close();
   await server.database.$disconnect();
   await database.$disconnect();
@@ -32,19 +50,39 @@ afterAll(async () => {
 
 /** Produces an identifier belonging to `condominium`, for whatever the route addresses. */
 async function probeIdentifier(route: RouteDescriptor, condominium: string): Promise<string> {
+  const fixture = fixtures.get(condominium);
+
   switch (route.probe) {
     case 'resident':
       return someResidentIdIn(database, condominium, CLARA);
+    case 'listing':
+      if (fixture === undefined) throw new Error(`no fixture for ${condominium}`);
+      return fixture.listingId;
+    case 'exchange':
+      if (fixture === undefined) throw new Error(`no fixture for ${condominium}`);
+      return fixture.exchangeId;
+    case 'notice':
+      if (fixture === undefined) throw new Error(`no fixture for ${condominium}`);
+      return fixture.noticeId;
     case undefined:
       throw new Error(`${route.method} ${route.url} declares no probe`);
   }
+}
+
+/**
+ * Who the suite acts as for a route: the role the route requires, or an ordinary resident. Acting as
+ * Clara on a manager route would prove only that residents are refused, not that the manager's own
+ * view stops at the condominium's edge.
+ */
+function actor(route: RouteDescriptor): string {
+  return route.role === 'manager' ? ANA : CLARA;
 }
 
 async function collectionIds(route: RouteDescriptor, condominium: string): Promise<string[]> {
   const response = await server.app.inject({
     method: route.method,
     url: `${route.url}?limit=100`,
-    headers: actingAs(CLARA, condominium),
+    headers: actingAs(actor(route), condominium),
   });
 
   expect(response.statusCode).toBe(200);
@@ -67,7 +105,7 @@ describe('an object in another condominium is not reachable', () => {
       const response = await server.app.inject({
         method: route.method,
         url: route.url.replace(':id', foreignId),
-        headers: actingAs(CLARA, HORIZONTE),
+        headers: actingAs(actor(route), HORIZONTE),
       });
 
       // 404, not 403. A 403 would confirm that the identifier exists somewhere in the system, which
@@ -87,7 +125,7 @@ describe('an object in another condominium is not reachable', () => {
       const response = await server.app.inject({
         method: route.method,
         url: route.url.replace(':id', ownId),
-        headers: actingAs(CLARA, JARDINS),
+        headers: actingAs(actor(route), JARDINS),
       });
 
       expect(response.statusCode).toBe(200);
@@ -121,12 +159,115 @@ describe('a collection contains only the caller’s condominium', () => {
     const response = await server.app.inject({
       method: route.method,
       url: `${route.url}?limit=100`,
-      headers: actingAs(CLARA, HORIZONTE),
+      headers: actingAs(actor(route), HORIZONTE),
     });
 
     // The tenant is a server-side concern. A client that can read it is a client that will eventually
     // try to send it.
     expect(response.body).not.toContain('condominiumId');
+  });
+});
+
+describe('an action on an object in another condominium is refused', () => {
+  const actionRoutes = server.registry.withScope('tenant-action');
+
+  it('there is at least one route of this kind to check', () => {
+    expect(actionRoutes.length).toBeGreaterThan(0);
+  });
+
+  it.each(actionRoutes)(
+    '$method $url answers 404 for an id from the other condominium',
+    async (route) => {
+      const foreignId = await probeIdentifier(route, JARDINS);
+
+      const response = await server.app.inject({
+        method: route.method,
+        url: route.url.replace(':id', foreignId),
+        headers: actingAs(actor(route), HORIZONTE),
+        // A body that passes validation, so a 404 here means "not found", not "invalid".
+        ...(route.samplePayload === undefined ? {} : { payload: route.samplePayload as object }),
+      });
+
+      expect(response.statusCode).toBe(404);
+      expect(response.json<{ error: string }>().error).toBe('not_found');
+    },
+  );
+});
+
+describe('a route that requires the manager role refuses a resident (RN02)', () => {
+  const managerRoutes = server.registry.all().filter((route) => route.role === 'manager');
+
+  it('there are manager routes to check', () => {
+    expect(managerRoutes.length).toBeGreaterThan(0);
+  });
+
+  it.each(managerRoutes)('$method $url answers 403 forbidden_role to a resident', async (route) => {
+    // An id from the resident's *own* condominium, and a body that passes validation: the only thing
+    // wrong with this request is who is asking. If the route looked at the id or the body first, a
+    // resident could learn from the difference between 404 and 400 what exists.
+    const fixture = fixtures.get(JARDINS);
+    const id = fixture === undefined ? '' : await probeIdentifierOrNone(route, JARDINS);
+
+    const response = await server.app.inject({
+      method: route.method,
+      url: route.url.replace(':id', id),
+      headers: actingAs(CLARA, JARDINS),
+      ...(route.samplePayload === undefined
+        ? route.method === 'POST' && !route.url.includes(':id')
+          ? { payload: { title: 'Aviso de teste', body: 'Corpo do aviso de teste.' } }
+          : {}
+        : { payload: route.samplePayload as object }),
+    });
+
+    expect(response.statusCode).toBe(403);
+    expect(response.json<{ error: string }>().error).toBe('forbidden_role');
+  });
+});
+
+/** A probe id when the route has one; any well-formed id otherwise. */
+async function probeIdentifierOrNone(route: RouteDescriptor, condominium: string): Promise<string> {
+  return route.probe === undefined
+    ? '0192f3a1-0000-7000-8000-000000000000'
+    : probeIdentifier(route, condominium);
+}
+
+describe('an exchange is private to its two participants (RN09)', () => {
+  const exchangeRoutes = server.registry
+    .withScope('tenant-object', 'tenant-action')
+    .filter((route) => route.probe === 'exchange');
+
+  it('there are exchange routes to check', () => {
+    expect(exchangeRoutes.length).toBeGreaterThan(0);
+  });
+
+  it.each(exchangeRoutes)(
+    '$method $url answers 404 to a neighbour who is not a participant',
+    async (route) => {
+      const fixture = fixtures.get(JARDINS);
+      if (fixture === undefined) throw new Error('no fixture');
+
+      // Bruno lives in the same condominium and is not part of Clara and Seu João's exchange.
+      const response = await server.app.inject({
+        method: route.method,
+        url: route.url.replace(':id', fixture.exchangeId),
+        headers: actingAs(BRUNO, JARDINS),
+        ...(route.samplePayload === undefined ? {} : { payload: route.samplePayload as object }),
+      });
+
+      expect(response.statusCode).toBe(404);
+    },
+  );
+
+  it('does not list it among a non-participant’s exchanges', async () => {
+    const fixture = fixtures.get(JARDINS);
+    const response = await server.app.inject({
+      method: 'GET',
+      url: '/api/v1/exchanges?limit=100',
+      headers: actingAs(BRUNO, JARDINS),
+    });
+
+    const ids = response.json<{ items: { id: string }[] }>().items.map((item) => item.id);
+    expect(ids).not.toContain(fixture?.exchangeId);
   });
 });
 
