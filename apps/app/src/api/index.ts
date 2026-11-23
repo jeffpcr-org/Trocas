@@ -9,3 +9,4 @@ export * from './endpoints/listings';
 // would otherwise sit next to a hook of the same name.
 export * as exchangesApi from './endpoints/exchanges';
 export * as managerApi from './endpoints/manager';
+export * as disputesApi from './endpoints/disputes';

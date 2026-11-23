@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { BackHeader, Screen, Stack } from '@/components/layout';
 import { Avatar, Badge, Button, Card, ErrorState, LoadingState, Text } from '@/components/ui';
+import { ExchangeDisputes } from '@/features/disputes';
 import { formatDateTime, messageForError, strings } from '@/i18n';
 import { createStyles } from '@/theme';
 import { ExchangeActions } from '../components/ExchangeActions';
@@ -140,6 +141,8 @@ export function ExchangeDetailScreen() {
       ) : null}
 
       <ExchangeActions exchange={exchange} />
+
+      <ExchangeDisputes exchangeId={exchange.id} exchangeStatus={exchange.status} />
     </Screen>
   );
 }

@@ -176,6 +176,12 @@ function ManagerPanel() {
             fullWidth={!wide}
             onPress={() => router.push('/manager/block-windows')}
           />
+          <Button
+            label={strings.disputes.manage}
+            variant="secondary"
+            fullWidth={!wide}
+            onPress={() => router.push('/manager/disputes')}
+          />
         </Stack>
       </Stack>
 

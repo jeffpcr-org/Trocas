@@ -38,6 +38,15 @@ export const queryKeys = {
   upcomingBlockWindows: (who: string) => ['block-windows', who, 'upcoming'] as const,
   managerBlockWindows: (who: string) => ['block-windows', who, 'all'] as const,
 
+  /** Prefix for every dispute query of one person, to refresh them together after a write. */
+  disputes: (who: string) => ['disputes', who] as const,
+  exchangeDisputes: (who: string, exchangeId: string) =>
+    ['disputes', who, 'exchange', exchangeId] as const,
+  managedDisputes: (who: string, filter: string | undefined) =>
+    ['disputes', who, 'managed', filter ?? 'all'] as const,
+  managedDispute: (who: string, disputeId: string) => ['disputes', who, 'one', disputeId] as const,
+  disputeChat: (who: string, disputeId: string) => ['disputes', who, 'chat', disputeId] as const,
+
   ranking: (who: string, period: string) => ['manager', who, 'ranking', period] as const,
   logExchanges: (who: string, group: string | undefined) =>
     ['manager', who, 'log', group ?? 'all'] as const,
