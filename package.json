@@ -45,7 +45,8 @@
     "mysql2": "3.24.4",
     "deepmerge-ts": "8.0.2",
     "react": "19.2.3",
-    "react-dom": "19.2.3"
+    "react-dom": "19.2.3",
+    "effect": "3.22.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
