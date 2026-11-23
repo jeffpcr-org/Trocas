@@ -1,8 +1,12 @@
 import {
+  blockWindowSchema,
+  blockWindowsListResponseSchema,
   logExchangesResponseSchema,
   noticeSchema,
   noticesListResponseSchema,
   rankingResponseSchema,
+  type BlockWindow,
+  type CreateBlockWindowBody,
   type CreateNoticeBody,
   type ExchangeGroup,
   type Notice,
@@ -96,6 +100,54 @@ export function unpublishNotice(identity: DevIdentity, noticeId: string): Promis
     method: 'POST',
     path: `/api/v1/manager/notices/${pathSegment(noticeId)}/unpublish`,
     schema: noticeSchema,
+    identity,
+  });
+}
+
+/** F13 — the block windows in force or still to come, as every resident reads them. */
+export function listUpcomingBlockWindows(identity: DevIdentity, signal?: AbortSignal) {
+  return apiRequest({
+    path: '/api/v1/block-windows',
+    query: { limit: 20 },
+    schema: blockWindowsListResponseSchema,
+    identity,
+    signal,
+  });
+}
+
+/** F13 — every block window, for the manager. */
+export function listManagerBlockWindows(
+  identity: DevIdentity,
+  cursor?: string,
+  signal?: AbortSignal,
+) {
+  return apiRequest({
+    path: '/api/v1/manager/block-windows',
+    query: { limit: 20, cursor },
+    schema: blockWindowsListResponseSchema,
+    identity,
+    signal,
+  });
+}
+
+export function createBlockWindow(
+  identity: DevIdentity,
+  body: CreateBlockWindowBody,
+): Promise<BlockWindow> {
+  return apiRequest({
+    method: 'POST',
+    path: '/api/v1/manager/block-windows',
+    body,
+    schema: blockWindowSchema,
+    identity,
+  });
+}
+
+export function closeBlockWindow(identity: DevIdentity, windowId: string): Promise<BlockWindow> {
+  return apiRequest({
+    method: 'POST',
+    path: `/api/v1/manager/block-windows/${pathSegment(windowId)}/close`,
+    schema: blockWindowSchema,
     identity,
   });
 }

@@ -12,6 +12,7 @@ import type {
 import type { Database } from '../infra/database.js';
 import { errors } from '../infra/errors.js';
 import { toExchange, toMessage } from '../output/exchange.js';
+import { inForceAt } from './block-windows.js';
 import { callerIsActive, requireActiveCaller } from './caller.js';
 import {
   allowedActions,
@@ -174,11 +175,7 @@ export async function createExchange(
   // RN12. Managers can suspend new exchanges for a period; nothing opens during it.
   const now = new Date();
   const blocked = await database.blockWindow.count({
-    where: {
-      condominiumId: session.condominiumId,
-      startsAt: { lte: now },
-      endsAt: { gte: now },
-    },
+    where: { condominiumId: session.condominiumId, ...inForceAt(now) },
   });
   if (blocked > 0) {
     throw errors.ruleViolation('New exchanges are suspended in your condominium right now (RN12).');

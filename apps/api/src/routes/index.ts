@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import type { RouteContext } from '../http/context.js';
+import { registerBlockWindowRoutes } from './block-windows.js';
 import { registerCategoryRoutes } from './categories.js';
 import { registerDevRoutes } from './dev.js';
 import { registerExchangeRoutes } from './exchanges.js';
@@ -24,6 +25,7 @@ export function registerRoutes(app: FastifyInstance, context: RouteContext): voi
   registerListingRoutes(app, context);
   registerExchangeRoutes(app, context);
   registerManagerRoutes(app, context);
+  registerBlockWindowRoutes(app, context);
 
   if (context.config.authMode === 'mock') {
     registerDevRoutes(app, context);

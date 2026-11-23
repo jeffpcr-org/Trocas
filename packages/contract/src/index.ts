@@ -21,4 +21,5 @@ export * from './listings.js';
 export * from './exchanges.js';
 export * from './notices.js';
 export * from './manager.js';
+export * from './block-windows.js';
 export * from './dev.js';

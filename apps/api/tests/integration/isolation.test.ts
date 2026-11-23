@@ -29,7 +29,7 @@ import {
 const server = await startTestServer();
 const database = testDatabase();
 
-// One listing, two exchanges and one notice in each condominium, so the collections have something to
+// One listing, two exchanges, one notice and one block window in each condominium, so the collections have something to
 // keep apart and the object routes have something to probe. Removed afterwards.
 const fixtures = new Map<string, MarketFixture>();
 
@@ -64,6 +64,9 @@ async function probeIdentifier(route: RouteDescriptor, condominium: string): Pro
     case 'notice':
       if (fixture === undefined) throw new Error(`no fixture for ${condominium}`);
       return fixture.noticeId;
+    case 'blockWindow':
+      if (fixture === undefined) throw new Error(`no fixture for ${condominium}`);
+      return fixture.blockWindowId;
     case undefined:
       throw new Error(`${route.method} ${route.url} declares no probe`);
   }

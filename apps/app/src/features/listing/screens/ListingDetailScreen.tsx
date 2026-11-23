@@ -12,6 +12,7 @@ import {
   LoadingState,
   Text,
 } from '@/components/ui';
+import { BlockWindowBanner, useActiveBlockWindow } from '@/features/block-windows';
 import { formatReputation, messageForError, strings } from '@/i18n';
 import { createStyles } from '@/theme';
 import { useCloseListing, useListing, useRequestExchange } from '../hooks/use-listing';
@@ -31,6 +32,9 @@ export function ListingDetailScreen() {
 
   const listing = useListing(listingId);
   const request = useRequestExchange();
+  // RN12: during a pause the server refuses new requests; the screen says why instead of offering a
+  // button that can only fail.
+  const activeWindow = useActiveBlockWindow();
   const close = useCloseListing(listingId);
   const [confirmingClose, setConfirmingClose] = useState(false);
 
@@ -113,7 +117,11 @@ export function ListingDetailScreen() {
       {request.isError ? <Banner tone="danger" title={messageForError(request.error)} /> : null}
       {close.isError ? <Banner tone="danger" title={messageForError(close.error)} /> : null}
 
-      {data.canRequest ? (
+      {data.canRequest && activeWindow !== undefined ? (
+        <BlockWindowBanner window={activeWindow} />
+      ) : null}
+
+      {data.canRequest && activeWindow === undefined ? (
         <Button
           label={isOffer ? strings.listing.requestOffer : strings.listing.requestRequest}
           fullWidth

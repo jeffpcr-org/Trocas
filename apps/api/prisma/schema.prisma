@@ -468,6 +468,9 @@ model BlockWindow {
   reason        String
   createdById   String   @map("created_by_id")
   createdAt     DateTime @default(now()) @map("created_at")
+  /// Set when the manager ends the window early. The planned `endsAt` is kept, so the record says
+  /// both what was announced and what happened.
+  closedAt      DateTime? @map("closed_at")
 
   condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
   createdBy   User        @relation(fields: [createdById], references: [id], onDelete: Restrict)

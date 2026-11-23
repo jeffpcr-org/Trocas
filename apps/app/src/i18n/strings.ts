@@ -299,6 +299,51 @@ export const strings = {
     },
   },
 
+  blockWindows: {
+    manage: 'Bloqueio de trocas',
+    title: 'Bloqueio de trocas',
+    intro:
+      'Pause novos pedidos de troca por um período, como numa obra ou assembleia. As trocas já abertas continuam normalmente.',
+    newTitle: 'Novo bloqueio',
+    reasonLabel: 'Motivo',
+    reasonPlaceholder: 'Ex.: Obra no hall do bloco A',
+    startLabel: 'Começa',
+    durationLabel: 'Dura',
+    starts: {
+      now: 'Agora',
+      tomorrow: 'Amanhã, 0h',
+      inTwoDays: 'Em 2 dias, 0h',
+    },
+    durations: {
+      oneDay: '1 dia',
+      threeDays: '3 dias',
+      oneWeek: '1 semana',
+      twoWeeks: '2 semanas',
+    },
+    summary: (from: string, until: string) => `De ${from} até ${until}`,
+    open: 'Bloquear trocas',
+    opening: 'Bloqueando…',
+    listTitle: 'Bloqueios',
+    empty: 'Nenhum bloqueio até agora.',
+    status: {
+      scheduled: 'Agendado',
+      active: 'Em vigor',
+      ended: 'Encerrado',
+    },
+    close: 'Encerrar agora',
+    cancelScheduled: 'Cancelar bloqueio',
+    closeConfirm: 'Encerrar este bloqueio? Os moradores voltam a poder pedir trocas.',
+    closeYes: 'Encerrar bloqueio',
+    closedEarly: (date: string) => `Encerrado antes do previsto, em ${date}`,
+    by: (name: string) => `Por ${name}`,
+    bannerActive: (until: string) => `Novas trocas pausadas até ${until}`,
+    bannerScheduled: (from: string) => `Novas trocas serão pausadas a partir de ${from}`,
+    requestBlocked: 'Novos pedidos de troca estão pausados pelo síndico neste momento.',
+    errors: {
+      reason: 'O motivo precisa ter entre 3 e 300 caracteres.',
+    },
+  },
+
   notFound: {
     title: 'Página não encontrada',
     body: 'O endereço que você abriu não existe.',

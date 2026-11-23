@@ -33,7 +33,7 @@ export type RouteScope =
  * How the isolation suite obtains an identifier from the *other* condominium for a
  * `tenant-object` route. Every such route needs one, or the suite cannot probe it.
  */
-export type CrossTenantProbe = 'resident' | 'listing' | 'exchange' | 'notice';
+export type CrossTenantProbe = 'resident' | 'listing' | 'exchange' | 'notice' | 'blockWindow';
 
 export interface RouteDescriptor {
   readonly method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';

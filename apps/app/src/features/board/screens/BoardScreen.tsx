@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { AppHeader, ResponsiveGrid, Screen, Stack } from '@/components/layout';
 import { Button, EmptyState, ErrorState, LoadingState, Text } from '@/components/ui';
+import { BlockWindowBanner, useUpcomingBlockWindows } from '@/features/block-windows';
 import { useCategories } from '@/features/taxonomy';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { messageForError, strings } from '@/i18n';
@@ -39,6 +40,9 @@ export function BoardScreen() {
   );
   const listings = useListings(query);
   const items = listings.data?.pages.flatMap((page) => page.items) ?? [];
+  // A pause in force, or the next one announced: residents read it before they look for a trade.
+  const blockWindows = useUpcomingBlockWindows();
+  const nextWindow = blockWindows.data?.items[0];
 
   return (
     <Screen header={<AppHeader />}>
@@ -50,6 +54,8 @@ export function BoardScreen() {
           onPress={() => router.push('/listing/new')}
         />
       </Stack>
+
+      {nextWindow === undefined ? null : <BlockWindowBanner window={nextWindow} />}
 
       <FilterBar filters={filters} categories={categories.data ?? []} onChange={setFilters} />
 
