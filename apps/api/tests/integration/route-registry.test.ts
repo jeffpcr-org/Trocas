@@ -41,10 +41,11 @@ it('every route in the registry is actually served', () => {
   expect(missing, 'Declared in the registry but not reachable.').toEqual([]);
 });
 
-it('declares the current surface (epics A to D and F) and nothing more', () => {
+it('declares the current surface (epics A to D, F and G) and nothing more', () => {
   // A deliberate inventory. Adding a route is a decision, so it should require editing this list and
   // noticing that you did.
   expect(server.registry.all().map(key).sort()).toEqual([
+    'GET /api/v1/block-windows',
     'GET /api/v1/categories',
     'GET /api/v1/dev/seed-users',
     'GET /api/v1/exchanges',
@@ -52,6 +53,7 @@ it('declares the current surface (epics A to D and F) and nothing more', () => {
     'GET /api/v1/exchanges/:id/messages',
     'GET /api/v1/listings',
     'GET /api/v1/listings/:id',
+    'GET /api/v1/manager/block-windows',
     'GET /api/v1/manager/exchanges',
     'GET /api/v1/manager/notices',
     'GET /api/v1/manager/ranking',
@@ -74,6 +76,8 @@ it('declares the current surface (epics A to D and F) and nothing more', () => {
     'POST /api/v1/exchanges/:id/schedule',
     'POST /api/v1/listings',
     'POST /api/v1/listings/:id/close',
+    'POST /api/v1/manager/block-windows',
+    'POST /api/v1/manager/block-windows/:id/close',
     'POST /api/v1/manager/notices',
     'POST /api/v1/manager/notices/:id/unpublish',
   ]);

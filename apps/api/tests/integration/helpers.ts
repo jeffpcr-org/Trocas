@@ -93,7 +93,15 @@ export interface MarketFixture {
   readonly exchangeId: string;
   /** A notice the manager published, so the notice routes have something to probe. */
   readonly noticeId: string;
+  /**
+   * A block window a month ahead, so the block-window routes have something to probe. In the future
+   * on purpose: an active one would refuse every exchange the other suites try to open.
+   */
+  readonly blockWindowId: string;
 }
+
+/** Every fixture block window carries this reason, so cleanup can find them without their ids. */
+export const FIXTURE_BLOCK_REASON = 'Fixture: bloqueio criado pelo teste';
 
 /**
  * One listing by Seu João and one open exchange on it by Clara, in the given condominium.
@@ -168,7 +176,24 @@ export async function createMarketFixture(
     select: { id: true },
   });
 
-  return { listingId: listing.id, exchangeId: exchange.id, noticeId: notice.id };
+  const day = 24 * 60 * 60_000;
+  const blockWindow = await database.blockWindow.create({
+    data: {
+      condominiumId: condominium.id,
+      createdById: await userIdIn(database, condominiumExternalId, ANA),
+      startsAt: new Date(Date.now() + 30 * day),
+      endsAt: new Date(Date.now() + 31 * day),
+      reason: FIXTURE_BLOCK_REASON,
+    },
+    select: { id: true },
+  });
+
+  return {
+    listingId: listing.id,
+    exchangeId: exchange.id,
+    noticeId: notice.id,
+    blockWindowId: blockWindow.id,
+  };
 }
 
 /**
@@ -181,6 +206,18 @@ export async function removeMarketData(
   database: Database,
   ids: { listingIds: readonly string[]; noticeIds?: readonly string[] },
 ): Promise<void> {
+  // Fixture block windows are found by their reason, so a suite that only passes listing ids still
+  // leaves none behind. Their audit entries, if a test closed one, go with them.
+  const fixtureWindows = await database.blockWindow.findMany({
+    where: { reason: FIXTURE_BLOCK_REASON },
+    select: { id: true },
+  });
+  const fixtureWindowIds = fixtureWindows.map((window) => window.id);
+  if (fixtureWindowIds.length > 0) {
+    await database.auditLog.deleteMany({ where: { objectId: { in: fixtureWindowIds } } });
+    await database.blockWindow.deleteMany({ where: { id: { in: fixtureWindowIds } } });
+  }
+
   const noticeIds = [...(ids.noticeIds ?? [])];
   if (noticeIds.length > 0) {
     await database.auditLog.deleteMany({ where: { objectId: { in: noticeIds } } });
