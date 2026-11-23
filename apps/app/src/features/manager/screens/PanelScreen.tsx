@@ -163,12 +163,20 @@ function ManagerPanel() {
           <Text variant="display">{strings.panel.title}</Text>
           <Text tone="textMuted">{strings.panel.intro}</Text>
         </Stack>
-        <Button
-          label={strings.notices.manage}
-          variant={wide ? 'primary' : 'secondary'}
-          fullWidth={!wide}
-          onPress={() => router.push('/manager/notices')}
-        />
+        <Stack direction={wide ? 'row' : 'column'} gap="sm">
+          <Button
+            label={strings.notices.manage}
+            variant={wide ? 'primary' : 'secondary'}
+            fullWidth={!wide}
+            onPress={() => router.push('/manager/notices')}
+          />
+          <Button
+            label={strings.blockWindows.manage}
+            variant="secondary"
+            fullWidth={!wide}
+            onPress={() => router.push('/manager/block-windows')}
+          />
+        </Stack>
       </Stack>
 
       {wide ? (

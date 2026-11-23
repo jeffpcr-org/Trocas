@@ -33,6 +33,11 @@ export const queryKeys = {
   noticesPage: (who: string) => ['notices', who, 'published'] as const,
   managerNoticesPage: (who: string) => ['notices', who, 'all'] as const,
 
+  /** Prefix for every block-window query of one person: what residents read and the manager's list. */
+  blockWindows: (who: string) => ['block-windows', who] as const,
+  upcomingBlockWindows: (who: string) => ['block-windows', who, 'upcoming'] as const,
+  managerBlockWindows: (who: string) => ['block-windows', who, 'all'] as const,
+
   ranking: (who: string, period: string) => ['manager', who, 'ranking', period] as const,
   logExchanges: (who: string, group: string | undefined) =>
     ['manager', who, 'log', group ?? 'all'] as const,
