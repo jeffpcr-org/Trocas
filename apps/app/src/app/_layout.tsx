@@ -47,6 +47,8 @@ function Navigator() {
           <Stack.Screen name="resident/[id]" />
           <Stack.Screen name="manager/notices" />
           <Stack.Screen name="manager/block-windows" />
+          <Stack.Screen name="manager/disputes/index" />
+          <Stack.Screen name="manager/disputes/[id]" />
         </Stack.Protected>
 
         <Stack.Protected guard={!signedIn}>

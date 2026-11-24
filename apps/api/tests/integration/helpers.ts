@@ -98,6 +98,8 @@ export interface MarketFixture {
    * on purpose: an active one would refuse every exchange the other suites try to open.
    */
   readonly blockWindowId: string;
+  /** A dispute Clara opened about the open exchange, so the dispute routes have something to probe. */
+  readonly disputeId: string;
 }
 
 /** Every fixture block window carries this reason, so cleanup can find them without their ids. */
@@ -188,11 +190,22 @@ export async function createMarketFixture(
     select: { id: true },
   });
 
+  const dispute = await database.dispute.create({
+    data: {
+      condominiumId: condominium.id,
+      exchangeId: exchange.id,
+      openedById: clara,
+      reason: 'Fixture: disputa criada pelo teste e removida ao final.',
+    },
+    select: { id: true },
+  });
+
   return {
     listingId: listing.id,
     exchangeId: exchange.id,
     noticeId: notice.id,
     blockWindowId: blockWindow.id,
+    disputeId: dispute.id,
   };
 }
 
@@ -232,6 +245,17 @@ export async function removeMarketData(
     select: { id: true },
   });
   const exchangeIds = exchanges.map((exchange) => exchange.id);
+
+  // Disputes go with their exchange (cascade), but the audit entries about them do not.
+  const disputes = await database.dispute.findMany({
+    where: { exchangeId: { in: exchangeIds } },
+    select: { id: true },
+  });
+  const disputeIds = disputes.map((dispute) => dispute.id);
+  if (disputeIds.length > 0) {
+    await database.auditLog.deleteMany({ where: { objectId: { in: disputeIds } } });
+    await database.dispute.deleteMany({ where: { id: { in: disputeIds } } });
+  }
 
   await database.review.deleteMany({ where: { exchangeId: { in: exchangeIds } } });
   await database.exchangeMessage.deleteMany({ where: { exchangeId: { in: exchangeIds } } });

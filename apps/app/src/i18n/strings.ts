@@ -344,6 +344,56 @@ export const strings = {
     },
   },
 
+  disputes: {
+    sectionTitle: 'Problema com esta troca?',
+    sectionHint:
+      'Se algo deu errado, conte ao síndico. Ele vê os dados da troca e registra uma decisão que vocês dois leem.',
+    open: 'Relatar um problema',
+    reasonLabel: 'O que aconteceu?',
+    reasonPlaceholder: 'Ex.: O serviço foi marcado como feito, mas não foi realizado.',
+    send: 'Enviar ao síndico',
+    sending: 'Enviando…',
+    errors: {
+      reason: 'Conte o que aconteceu em pelo menos 10 caracteres.',
+      resolution: 'Explique a decisão em pelo menos 10 caracteres.',
+    },
+    status: {
+      open: 'Aguardando o síndico',
+      in_mediation: 'Em análise pelo síndico',
+      resolved: 'Resolvida',
+      closed_without_mediation: 'Encerrada',
+    },
+    openedByMe: 'Você relatou',
+    openedByThem: 'A outra pessoa relatou',
+    decision: 'Decisão do síndico',
+    manage: 'Reclamações',
+    title: 'Reclamações',
+    intro:
+      'Problemas relatados pelos moradores sobre trocas. Leia o caso, ouça as partes e registre uma decisão.',
+    filters: {
+      pending: 'Pendentes',
+      resolved: 'Resolvidas',
+      all: 'Todas',
+    },
+    empty: 'Nenhuma reclamação aqui.',
+    openedBy: (name: string) => `Relatada por ${name}`,
+    openedOn: (date: string) => `em ${date}`,
+    caseTitle: 'Reclamação',
+    exchangeTitle: 'A troca',
+    between: (requester: string, provider: string) =>
+      `Pedida por ${requester} · prestada por ${provider}`,
+    chatTitle: 'Conversa da troca',
+    chatWarning:
+      'A conversa é privada dos dois moradores. Abra só se precisar para decidir: cada acesso fica registrado.',
+    chatShow: 'Ver conversa',
+    chatEmpty: 'Os dois não trocaram mensagens.',
+    resolveTitle: 'Registrar decisão',
+    resolutionLabel: 'Decisão e justificativa',
+    resolutionPlaceholder: 'Ex.: Ouvidas as partes, o serviço será refeito no sábado.',
+    resolveSend: 'Registrar decisão',
+    resolvedBy: (name: string, date: string) => `Decidida por ${name} em ${date}`,
+  },
+
   notFound: {
     title: 'Página não encontrada',
     body: 'O endereço que você abriu não existe.',
