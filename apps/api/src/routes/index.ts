@@ -4,6 +4,7 @@ import { registerBlockWindowRoutes } from './block-windows.js';
 import { registerCategoryRoutes } from './categories.js';
 import { registerDevRoutes } from './dev.js';
 import { registerDisputeRoutes } from './disputes.js';
+import { registerNotificationRoutes } from './notifications.js';
 import { registerExchangeRoutes } from './exchanges.js';
 import { registerHealthRoutes } from './health.js';
 import { registerListingRoutes } from './listings.js';
@@ -28,6 +29,7 @@ export function registerRoutes(app: FastifyInstance, context: RouteContext): voi
   registerManagerRoutes(app, context);
   registerBlockWindowRoutes(app, context);
   registerDisputeRoutes(app, context);
+  registerNotificationRoutes(app, context);
 
   if (context.config.authMode === 'mock') {
     registerDevRoutes(app, context);

@@ -23,4 +23,5 @@ export * from './notices.js';
 export * from './manager.js';
 export * from './block-windows.js';
 export * from './disputes.js';
+export * from './notifications.js';
 export * from './dev.js';

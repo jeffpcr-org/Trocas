@@ -40,6 +40,7 @@ export const CROSS_TENANT_PROBES = [
   'notice',
   'blockWindow',
   'dispute',
+  'notification',
 ] as const;
 
 export type CrossTenantProbe = (typeof CROSS_TENANT_PROBES)[number];
