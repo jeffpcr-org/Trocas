@@ -42,7 +42,7 @@ export async function notify(
     if (pending > 0) return;
   }
 
-  const json: Record<string, string> = {};
+  const json: { exchangeId?: string; noticeId?: string } = {};
   if (payload.exchangeId !== undefined) json.exchangeId = payload.exchangeId;
   if (payload.noticeId !== undefined) json.noticeId = payload.noticeId;
 
@@ -83,7 +83,7 @@ function mine(session: SessionContext) {
 
 function readPayload(value: unknown): NotificationPayload {
   if (typeof value !== 'object' || value === null) return {};
-  const record = value as Record<string, unknown>;
+  const record = value as { exchangeId?: unknown; noticeId?: unknown };
   return {
     ...(typeof record.exchangeId === 'string' ? { exchangeId: record.exchangeId } : {}),
     ...(typeof record.noticeId === 'string' ? { noticeId: record.noticeId } : {}),
