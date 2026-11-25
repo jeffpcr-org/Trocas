@@ -1,7 +1,7 @@
 import type { ColorValue } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'grid' | 'swap' | 'mega' | 'panel' | 'user';
+export type IconName = 'grid' | 'swap' | 'bell' | 'mega' | 'panel' | 'user';
 
 export interface IconProps {
   readonly name: IconName;
@@ -52,6 +52,13 @@ const paths: Record<IconName, React.ReactNode> = {
       <Path d="M3 8h13" />
       <Path d="m17 20 4-4-4-4" />
       <Path d="M21 16H8" />
+    </>
+  ),
+  // Alertas: a bell.
+  bell: (
+    <>
+      <Path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" />
+      <Path d="M10 21a2 2 0 0 0 4 0" />
     </>
   ),
   // Avisos: a megaphone.

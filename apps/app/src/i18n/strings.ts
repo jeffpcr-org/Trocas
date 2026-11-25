@@ -27,6 +27,7 @@ export const strings = {
     board: 'Mural',
     exchanges: 'Trocas',
     notices: 'Avisos',
+    notifications: 'Alertas',
     panel: 'Painel',
     profile: 'Perfil',
   },
@@ -392,6 +393,27 @@ export const strings = {
     resolutionPlaceholder: 'Ex.: Ouvidas as partes, o serviço será refeito no sábado.',
     resolveSend: 'Registrar decisão',
     resolvedBy: (name: string, date: string) => `Decidida por ${name} em ${date}`,
+  },
+
+  notifications: {
+    title: 'Alertas',
+    intro: 'O que aconteceu nas suas trocas e os avisos novos do síndico.',
+    markAll: 'Marcar todas como lidas',
+    emptyTitle: 'Nada por aqui',
+    emptyBody:
+      'Quando alguém pedir uma troca, responder ou mandar mensagem, você fica sabendo aqui.',
+    unread: 'Não lida',
+    someone: 'Um vizinho',
+    unavailable: 'um item que não está mais disponível',
+    describe: {
+      exchange_requested: (who: string, what: string) => `${who} pediu uma troca: ${what}`,
+      exchange_accepted: (who: string, what: string) => `${who} aceitou a troca: ${what}`,
+      exchange_declined: (who: string, what: string) => `${who} recusou a troca: ${what}`,
+      exchange_cancelled: (who: string, what: string) => `${who} cancelou a troca: ${what}`,
+      message_received: (who: string, what: string) => `Nova mensagem de ${who} sobre ${what}`,
+      review_received: (who: string, what: string) => `${who} avaliou você na troca: ${what}`,
+      notice_published: (_who: string, what: string) => `Novo aviso do síndico: ${what}`,
+    },
   },
 
   notFound: {
