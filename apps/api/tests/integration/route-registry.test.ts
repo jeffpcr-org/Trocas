@@ -41,7 +41,7 @@ it('every route in the registry is actually served', () => {
   expect(missing, 'Declared in the registry but not reachable.').toEqual([]);
 });
 
-it('declares the current surface (epics A to G) and nothing more', () => {
+it('declares the current surface (epics A to H) and nothing more', () => {
   // A deliberate inventory. Adding a route is a decision, so it should require editing this list and
   // noticing that you did.
   expect(server.registry.all().map(key).sort()).toEqual([
@@ -61,6 +61,7 @@ it('declares the current surface (epics A to G) and nothing more', () => {
     'GET /api/v1/manager/exchanges',
     'GET /api/v1/manager/notices',
     'GET /api/v1/manager/ranking',
+    'GET /api/v1/manager/reports/engagement',
     'GET /api/v1/me',
     'GET /api/v1/me/profile',
     'GET /api/v1/notices',

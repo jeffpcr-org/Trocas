@@ -10,6 +10,7 @@ import { registerHealthRoutes } from './health.js';
 import { registerListingRoutes } from './listings.js';
 import { registerManagerRoutes } from './manager.js';
 import { registerMeRoutes } from './me.js';
+import { registerReportRoutes } from './reports.js';
 import { registerResidentRoutes } from './residents.js';
 
 /**
@@ -30,6 +31,7 @@ export function registerRoutes(app: FastifyInstance, context: RouteContext): voi
   registerBlockWindowRoutes(app, context);
   registerDisputeRoutes(app, context);
   registerNotificationRoutes(app, context);
+  registerReportRoutes(app, context);
 
   if (context.config.authMode === 'mock') {
     registerDevRoutes(app, context);
