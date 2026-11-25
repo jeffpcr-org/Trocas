@@ -48,6 +48,8 @@ export const queryKeys = {
   disputeChat: (who: string, disputeId: string) => ['disputes', who, 'chat', disputeId] as const,
 
   /** Prefix for every notification query of one person: the list and the unread count. */
+  engagementReport: (who: string, from: string, to: string) =>
+    ['reports', who, 'engagement', from, to] as const,
   notifications: (who: string) => ['notifications', who] as const,
   notificationsList: (who: string) => ['notifications', who, 'list'] as const,
   unreadCount: (who: string) => ['notifications', who, 'unread'] as const,
