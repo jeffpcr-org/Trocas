@@ -100,6 +100,8 @@ export interface MarketFixture {
   readonly blockWindowId: string;
   /** A dispute Clara opened about the open exchange, so the dispute routes have something to probe. */
   readonly disputeId: string;
+  /** A notification for Clara about the open exchange, so the notification routes have one to probe. */
+  readonly notificationId: string;
 }
 
 /** Every fixture block window carries this reason, so cleanup can find them without their ids. */
@@ -200,12 +202,23 @@ export async function createMarketFixture(
     select: { id: true },
   });
 
+  const notification = await database.notification.create({
+    data: {
+      condominiumId: condominium.id,
+      userId: clara,
+      kind: 'exchange_accepted',
+      payload: { exchangeId: exchange.id },
+    },
+    select: { id: true },
+  });
+
   return {
     listingId: listing.id,
     exchangeId: exchange.id,
     noticeId: notice.id,
     blockWindowId: blockWindow.id,
     disputeId: dispute.id,
+    notificationId: notification.id,
   };
 }
 
@@ -233,6 +246,9 @@ export async function removeMarketData(
 
   const noticeIds = [...(ids.noticeIds ?? [])];
   if (noticeIds.length > 0) {
+    await database.notification.deleteMany({
+      where: { OR: noticeIds.map((id) => ({ payload: { path: ['noticeId'], equals: id } })) },
+    });
     await database.auditLog.deleteMany({ where: { objectId: { in: noticeIds } } });
     await database.notice.deleteMany({ where: { id: { in: noticeIds } } });
   }
@@ -245,6 +261,15 @@ export async function removeMarketData(
     select: { id: true },
   });
   const exchangeIds = exchanges.map((exchange) => exchange.id);
+
+  // Notifications only point at an exchange (by id, in their payload), so nothing cascades to them.
+  if (exchangeIds.length > 0) {
+    await database.notification.deleteMany({
+      where: {
+        OR: exchangeIds.map((id) => ({ payload: { path: ['exchangeId'], equals: id } })),
+      },
+    });
+  }
 
   // Disputes go with their exchange (cascade), but the audit entries about them do not.
   const disputes = await database.dispute.findMany({

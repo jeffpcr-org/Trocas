@@ -1,12 +1,14 @@
 import { Tabs } from 'expo-router';
 import { Icon } from '@/components/ui';
+import { useUnreadCount } from '@/features/notifications';
 import { useMe } from '@/features/session';
 import { useBreakpoint } from '@/hooks/use-breakpoint';
 import { strings } from '@/i18n';
 import { sidebarWidth, useTheme } from '@/theme';
 
 /**
- * The destinations: the board, the resident's exchanges, the condominium's notices and the profile —
+ * The destinations: the board, the resident's exchanges, their alerts, the condominium's notices and
+ * the profile —
  * plus the manager's panel, which only a manager is offered.
  *
  * `href: null` removes a tab from the bar *and* from the router, so a resident has no route to the
@@ -25,6 +27,8 @@ export default function TabsLayout() {
   const me = useMe();
   const { atLeast } = useBreakpoint();
   const isManager = me.data?.role === 'manager';
+  // F09: the unread count rides on the Alertas tab, on the phone's bar and on the desktop rail alike.
+  const unread = useUnreadCount().data ?? 0;
   const sidebar = atLeast('expanded');
 
   return (
@@ -63,6 +67,14 @@ export default function TabsLayout() {
         options={{
           title: strings.tabs.exchanges,
           tabBarIcon: ({ color }) => <Icon name="swap" color={color} />,
+        }}
+      />
+      <Tabs.Screen
+        name="notifications"
+        options={{
+          title: strings.tabs.notifications,
+          tabBarBadge: unread > 0 ? (unread > 9 ? '9+' : unread) : undefined,
+          tabBarIcon: ({ color }) => <Icon name="bell" color={color} />,
         }}
       />
       <Tabs.Screen

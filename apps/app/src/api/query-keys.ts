@@ -47,6 +47,11 @@ export const queryKeys = {
   managedDispute: (who: string, disputeId: string) => ['disputes', who, 'one', disputeId] as const,
   disputeChat: (who: string, disputeId: string) => ['disputes', who, 'chat', disputeId] as const,
 
+  /** Prefix for every notification query of one person: the list and the unread count. */
+  notifications: (who: string) => ['notifications', who] as const,
+  notificationsList: (who: string) => ['notifications', who, 'list'] as const,
+  unreadCount: (who: string) => ['notifications', who, 'unread'] as const,
+
   ranking: (who: string, period: string) => ['manager', who, 'ranking', period] as const,
   logExchanges: (who: string, group: string | undefined) =>
     ['manager', who, 'log', group ?? 'all'] as const,

@@ -13,6 +13,7 @@ import type { Database } from '../infra/database.js';
 import { errors } from '../infra/errors.js';
 import { toExchange, toMessage } from '../output/exchange.js';
 import { inForceAt } from './block-windows.js';
+import { notify } from './notifications.js';
 import { callerIsActive, requireActiveCaller } from './caller.js';
 import {
   allowedActions,
@@ -205,6 +206,11 @@ export async function createExchange(
     select: { id: true },
   });
 
+  // F09: the listing's author learns someone wants to trade.
+  await notify(database, session.condominiumId, listing.authorId, 'exchange_requested', {
+    exchangeId: created.id,
+  });
+
   return getExchange(database, session, created.id);
 }
 
@@ -318,6 +324,11 @@ async function transition(
   }
 }
 
+/** The participant who is not the caller: who a notification about the caller's action goes to. */
+function otherParticipant(row: LoadedExchange): string {
+  return row.iAmRequester ? row.providerId : row.requesterId;
+}
+
 /** C2. The listing's author accepts. */
 export async function acceptExchange(
   database: Database,
@@ -328,6 +339,9 @@ export async function acceptExchange(
   const row = await loadForAction(database, session, exchangeId);
   assertAllowed('accept', row, session);
   await transition(database, session, row, { status: 'accepted' });
+  await notify(database, session.condominiumId, otherParticipant(row), 'exchange_accepted', {
+    exchangeId: row.id,
+  });
   return getExchange(database, session, exchangeId);
 }
 
@@ -347,6 +361,9 @@ export async function declineExchange(
     cancelledById: session.userId,
     cancelledAt: new Date(),
   });
+  await notify(database, session.condominiumId, otherParticipant(row), 'exchange_declined', {
+    exchangeId: row.id,
+  });
   return getExchange(database, session, exchangeId);
 }
 
@@ -365,6 +382,9 @@ export async function cancelExchange(
     cancellationReason: reason,
     cancelledById: session.userId,
     cancelledAt: new Date(),
+  });
+  await notify(database, session.condominiumId, otherParticipant(row), 'exchange_cancelled', {
+    exchangeId: row.id,
   });
   return getExchange(database, session, exchangeId);
 }
@@ -466,6 +486,11 @@ export async function reviewExchange(
     throw error;
   }
 
+  // The review's score and text stay with the review; the notification only says there is one.
+  await notify(database, session.condominiumId, otherParticipant(row), 'review_received', {
+    exchangeId: row.id,
+  });
+
   return getExchange(database, session, exchangeId);
 }
 
@@ -527,6 +552,12 @@ export async function sendMessage(
       createdAt: true,
       author: { select: { id: true, displayName: true } },
     },
+  });
+
+  // Never the message itself: the notification points at the exchange, where the chat's own rule
+  // decides who reads it (RN09).
+  await notify(database, session.condominiumId, otherParticipant(row), 'message_received', {
+    exchangeId: row.id,
   });
 
   return toMessage(created, session.userId);

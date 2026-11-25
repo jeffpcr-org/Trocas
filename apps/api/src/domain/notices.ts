@@ -3,6 +3,7 @@ import type { Database } from '../infra/database.js';
 import { errors } from '../infra/errors.js';
 import { toNotice } from '../output/notice.js';
 import { requireActiveCaller } from './caller.js';
+import { notifyNoticePublished } from './notifications.js';
 
 /**
  * The notice board (F2, RN18, NF07).
@@ -116,6 +117,9 @@ export async function createNotice(
 
     return notice;
   });
+
+  // F09: every resident hears about it in the app, not only those who open the notices tab.
+  await notifyNoticePublished(database, session, created.id);
 
   return toNotice(created);
 }
