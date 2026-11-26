@@ -156,6 +156,15 @@ export const strings = {
 
   exchange: {
     title: 'Troca',
+    history: {
+      title: 'Histórico de datas e locais',
+      first: (who: string) => `${who} marcou`,
+      changed: (who: string) => `${who} remarcou`,
+      you: 'Você',
+      from: (when: string, place: string) => `Antes: ${when} · ${place}`,
+      to: (when: string, place: string) => `${when} · ${place}`,
+      at: (when: string) => `em ${when}`,
+    },
     about: 'Sobre o anúncio',
     counterpart: 'Com',
     when: 'Quando',
@@ -410,6 +419,8 @@ export const strings = {
       exchange_accepted: (who: string, what: string) => `${who} aceitou a troca: ${what}`,
       exchange_declined: (who: string, what: string) => `${who} recusou a troca: ${what}`,
       exchange_cancelled: (who: string, what: string) => `${who} cancelou a troca: ${what}`,
+      exchange_rescheduled: (who: string, what: string) =>
+        `${who} mudou a data ou o local da troca: ${what}`,
       message_received: (who: string, what: string) => `Nova mensagem de ${who} sobre ${what}`,
       review_received: (who: string, what: string) => `${who} avaliou você na troca: ${what}`,
       notice_published: (_who: string, what: string) => `Novo aviso do síndico: ${what}`,

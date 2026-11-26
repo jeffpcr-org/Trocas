@@ -109,6 +109,16 @@ export function useReviewExchange(exchangeId: string) {
   );
 }
 
+/** C7. Who set or changed the date and place, and when. Refreshed by every action on the exchange. */
+export function useScheduleHistory(exchangeId: string) {
+  const { identity, who } = useIdentityKey();
+
+  return useQuery({
+    queryKey: queryKeys.scheduleHistory(who, exchangeId),
+    queryFn: ({ signal }) => exchangesApi.listScheduleHistory(identity, exchangeId, signal),
+  });
+}
+
 /** C3. The conversation, polled every few seconds: a chat between two neighbours needs no socket. */
 export function useMessages(exchangeId: string) {
   const { identity, who } = useIdentityKey();

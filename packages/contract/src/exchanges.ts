@@ -122,6 +122,27 @@ export const scheduleExchangeBodySchema = z.strictObject({
 
 export type ScheduleExchangeBody = z.infer<typeof scheduleExchangeBodySchema>;
 
+/**
+ * C7. One line of the exchange's scheduling history: the first agreed date and place (`previous*`
+ * null), or a change to them — who made it and when. Both participants see every line.
+ */
+export const scheduleChangeSchema = z.strictObject({
+  id: idSchema,
+  previousScheduledFor: instantSchema.nullable(),
+  previousPlace: z.string().nullable(),
+  scheduledFor: instantSchema,
+  place: z.string(),
+  byMe: z.boolean(),
+  authorName: z.string(),
+  at: instantSchema,
+});
+
+export type ScheduleChange = z.infer<typeof scheduleChangeSchema>;
+
+export const scheduleHistoryResponseSchema = z.strictObject({
+  items: z.array(scheduleChangeSchema),
+});
+
 /** D2. RN13–RN15 are enforced by the server; the schema only bounds the input. */
 export const reviewExchangeBodySchema = z.strictObject({
   score: z.number().int().min(1).max(5),

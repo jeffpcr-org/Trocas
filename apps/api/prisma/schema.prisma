@@ -93,6 +93,7 @@ enum NotificationKind {
   exchange_accepted
   exchange_declined
   exchange_cancelled
+  exchange_rescheduled
   message_received
   review_received
   notice_published
@@ -132,6 +133,7 @@ model Condominium {
   listings      Listing[]
   exchanges     Exchange[]
   messages      ExchangeMessage[]
+  scheduleChanges ExchangeScheduleChange[]
   reviews       Review[]
   notices       Notice[]
   blockWindows  BlockWindow[]
@@ -224,6 +226,7 @@ model User {
   exchangesProvided  Exchange[]        @relation("exchange_provider")
   exchangesCancelled Exchange[]        @relation("exchange_canceller")
   messages           ExchangeMessage[]
+  scheduleChanges    ExchangeScheduleChange[]
   reviewsWritten     Review[]          @relation("review_author")
   reviewsReceived    Review[]          @relation("review_subject")
   notices            Notice[]
@@ -374,6 +377,7 @@ model Exchange {
   provider    User              @relation("exchange_provider", fields: [providerId], references: [id], onDelete: Restrict)
   cancelledBy User?             @relation("exchange_canceller", fields: [cancelledById], references: [id], onDelete: Restrict)
   messages    ExchangeMessage[]
+  scheduleChanges ExchangeScheduleChange[]
   reviews     Review[]
   disputes    Dispute[]
 
@@ -403,6 +407,28 @@ model ExchangeMessage {
 
   @@index([exchangeId, createdAt])
   @@map("exchange_message")
+}
+
+/// C7. Each time the date or the place of an exchange is set or changed: by whom, when, and from
+/// what to what. Both participants read it in the exchange; nobody edits or deletes a line.
+model ExchangeScheduleChange {
+  id                   String    @id @default(uuid(7))
+  condominiumId        String    @map("condominium_id")
+  exchangeId           String    @map("exchange_id")
+  authorId             String    @map("author_id")
+  /// Null on the first scheduling: there was nothing before.
+  previousScheduledFor DateTime? @map("previous_scheduled_for")
+  previousPlace        String?   @map("previous_place")
+  scheduledFor         DateTime  @map("scheduled_for")
+  place                String
+  createdAt            DateTime  @default(now()) @map("created_at")
+
+  condominium Condominium @relation(fields: [condominiumId], references: [id], onDelete: Cascade)
+  exchange    Exchange    @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  author      User        @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([exchangeId, createdAt])
+  @@map("exchange_schedule_change")
 }
 
 model Review {

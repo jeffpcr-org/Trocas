@@ -3,10 +3,12 @@ import {
   exchangeMessagesResponseSchema,
   exchangeSchema,
   exchangesListResponseSchema,
+  scheduleHistoryResponseSchema,
   type Exchange,
   type ExchangeGroup,
   type ExchangeMessage,
   type ReviewExchangeBody,
+  type ScheduleChange,
   type ScheduleExchangeBody,
 } from '@trocas/contract';
 import { apiRequest, pathSegment, type DevIdentity } from '../client';
@@ -151,4 +153,18 @@ export function sendMessage(
     schema: exchangeMessageSchema,
     identity,
   });
+}
+
+/** C7 — every date and place set for the exchange, oldest first. */
+export function listScheduleHistory(
+  identity: DevIdentity,
+  exchangeId: string,
+  signal?: AbortSignal,
+): Promise<ScheduleChange[]> {
+  return apiRequest({
+    path: `/api/v1/exchanges/${pathSegment(exchangeId)}/schedule-history`,
+    schema: scheduleHistoryResponseSchema,
+    identity,
+    signal,
+  }).then((response) => response.items);
 }

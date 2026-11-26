@@ -3,7 +3,9 @@ import {
   exchangeSchema,
   exchangesListResponseSchema,
   listingSchema,
+  notificationsListResponseSchema,
   publicResidentSchema,
+  scheduleHistoryResponseSchema,
   type Exchange,
 } from '@trocas/contract';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -441,5 +443,71 @@ describe('the list of my exchanges (C6)', () => {
     for (const forbidden of ['email', 'fullName', 'externalUserId', 'condominiumId']) {
       expect(response.body).not.toContain(forbidden);
     }
+  });
+});
+
+describe('the scheduling history (C7)', () => {
+  it('records every date and place, with who set it and when, for both participants', async () => {
+    const listing = await publish(JOAO, { title: 'Conserto de torneira' });
+    const opened = await request(CLARA, listing.id);
+    expect((await act(JOAO, opened.id, 'accept')).status).toBe(200);
+
+    const history = async (as: string) => {
+      const response = await call('GET', `/api/v1/exchanges/${opened.id}/schedule-history`, as);
+      return { status: response.statusCode, body: response.body };
+    };
+    const lines = async (as: string) =>
+      scheduleHistoryResponseSchema.parse(JSON.parse((await history(as)).body)).items;
+
+    // Nothing agreed yet.
+    expect(await lines(CLARA)).toEqual([]);
+
+    const first = tomorrow();
+    expect(
+      (await act(CLARA, opened.id, 'schedule', { scheduledFor: first, place: 'Hall' })).status,
+    ).toBe(200);
+
+    // Saving the same date and place again changes nothing and records nothing.
+    expect(
+      (await act(CLARA, opened.id, 'schedule', { scheduledFor: first, place: 'Hall' })).status,
+    ).toBe(200);
+    expect(await lines(CLARA)).toHaveLength(1);
+
+    const later = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString();
+    const moved = await act(JOAO, opened.id, 'schedule', { scheduledFor: later, place: 'Garagem' });
+    expect(moved.exchange?.place).toBe('Garagem');
+
+    const asClara = await lines(CLARA);
+    expect(asClara).toHaveLength(2);
+    expect(asClara[0]).toMatchObject({
+      previousScheduledFor: null,
+      previousPlace: null,
+      place: 'Hall',
+      byMe: true,
+    });
+    expect(asClara[1]).toMatchObject({
+      previousScheduledFor: first,
+      previousPlace: 'Hall',
+      scheduledFor: later,
+      place: 'Garagem',
+      byMe: false,
+    });
+    expect(asClara[1]?.authorName).toContain('Joao');
+
+    // Seu João reads the same lines from his side.
+    expect((await lines(JOAO)).map((line) => line.byMe)).toEqual([false, true]);
+
+    // A neighbour does not learn the exchange exists (RN09).
+    expect((await history(BRUNO)).status).toBe(404);
+
+    // The change is news to Clara: she gets an alert; the first scheduling sent none to Seu João.
+    const alerts = async (as: string) =>
+      notificationsListResponseSchema
+        .parse((await call('GET', '/api/v1/notifications?limit=100', as)).json())
+        .items.filter(
+          (item) => item.exchangeId === opened.id && item.kind === 'exchange_rescheduled',
+        );
+    expect(await alerts(CLARA)).toHaveLength(1);
+    expect(await alerts(JOAO)).toHaveLength(0);
   });
 });

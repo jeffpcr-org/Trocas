@@ -5,6 +5,7 @@ import type {
   ExchangeGroup,
   ExchangeMessage,
   ReviewExchangeBody,
+  ScheduleChange,
   ScheduleExchangeBody,
   SendMessageBody,
   SessionContext,
@@ -227,6 +228,8 @@ interface LoadedExchange {
   readonly providerId: string;
   readonly requesterConfirmedAt: Date | null;
   readonly providerConfirmedAt: Date | null;
+  readonly scheduledFor: Date | null;
+  readonly place: string | null;
   readonly listingAuthorId: string;
   readonly alreadyReviewed: boolean;
   readonly iAmRequester: boolean;
@@ -247,6 +250,8 @@ async function loadForAction(
       providerId: true,
       requesterConfirmedAt: true,
       providerConfirmedAt: true,
+      scheduledFor: true,
+      place: true,
       listing: { select: { authorId: true } },
       reviews: { where: { authorId: session.userId }, select: { id: true } },
     },
@@ -260,6 +265,8 @@ async function loadForAction(
     providerId: row.providerId,
     requesterConfirmedAt: row.requesterConfirmedAt,
     providerConfirmedAt: row.providerConfirmedAt,
+    scheduledFor: row.scheduledFor,
+    place: row.place,
     listingAuthorId: row.listing.authorId,
     alreadyReviewed: row.reviews.length > 0,
     iAmRequester: row.requesterId === session.userId,
@@ -405,12 +412,89 @@ export async function scheduleExchange(
     throw errors.ruleViolation('The date has to be in the future.');
   }
 
-  await transition(database, session, row, {
-    status: 'scheduled',
-    scheduledFor,
-    place: body.place,
-  });
+  const unchanged =
+    row.scheduledFor !== null &&
+    row.scheduledFor.getTime() === scheduledFor.getTime() &&
+    row.place === body.place;
+
+  // C7: the change and its line in the history are one write, so the history never misses a change
+  // nor records one that did not happen. Saving the same date and place again changes nothing and
+  // records nothing.
+  if (!unchanged) {
+    await database.$transaction(async (tx) => {
+      const result = await tx.exchange.updateMany({
+        where: { ...participantWhere(session, row.id), status: row.status },
+        data: { status: 'scheduled', scheduledFor, place: body.place },
+      });
+      if (result.count === 0) {
+        throw errors.conflict(
+          'The exchange changed while you were doing this. Reload and try again.',
+        );
+      }
+      await tx.exchangeScheduleChange.create({
+        data: {
+          condominiumId: session.condominiumId,
+          exchangeId: row.id,
+          authorId: session.userId,
+          previousScheduledFor: row.scheduledFor,
+          previousPlace: row.place,
+          scheduledFor,
+          place: body.place,
+        },
+      });
+    });
+
+    // The first scheduling was agreed in the chat; a change to it is news to the other person.
+    if (row.scheduledFor !== null) {
+      await notify(database, session.condominiumId, otherParticipant(row), 'exchange_rescheduled', {
+        exchangeId: row.id,
+      });
+    }
+  }
   return getExchange(database, session, exchangeId);
+}
+
+/**
+ * C7. Every scheduling and rescheduling of the exchange, oldest first, for its two participants. A
+ * neighbour who is not one of them gets `404` (RN09), as for the chat.
+ */
+export async function listScheduleHistory(
+  database: Database,
+  session: SessionContext,
+  exchangeId: string,
+): Promise<{ items: ScheduleChange[] }> {
+  const exchange = await database.exchange.findFirst({
+    where: participantWhere(session, exchangeId),
+    select: { id: true },
+  });
+  if (exchange === null) throw errors.notFound();
+
+  const rows = await database.exchangeScheduleChange.findMany({
+    where: { exchangeId: exchange.id, condominiumId: session.condominiumId },
+    select: {
+      id: true,
+      previousScheduledFor: true,
+      previousPlace: true,
+      scheduledFor: true,
+      place: true,
+      createdAt: true,
+      author: { select: { id: true, displayName: true } },
+    },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
+
+  return {
+    items: rows.map((row) => ({
+      id: row.id,
+      previousScheduledFor: row.previousScheduledFor?.toISOString() ?? null,
+      previousPlace: row.previousPlace,
+      scheduledFor: row.scheduledFor.toISOString(),
+      place: row.place,
+      byMe: row.author.id === session.userId,
+      authorName: row.author.displayName,
+      at: row.createdAt.toISOString(),
+    })),
+  };
 }
 
 /**
