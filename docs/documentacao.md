@@ -181,6 +181,13 @@ cadastro de unidades e moradores · cobrança e faturamento.
 | **NF15** | Reprodutibilidade | Dependências com versão fixada e *lockfile* versionado. | Revisão de PR |
 | **NF16** | Responsividade | Toda tela funciona do celular em retrato (≥ 360 px) ao navegador de desktop, sem rolagem horizontal. Projeto *mobile first*: a tela nasce para o celular e ganha colunas em telas largas. | Conferência em larguras compacta (< 600 px) e expandida (≥ 1024 px) no DoD |
 
+> **NF08 — resultado medido.** Teste de carga leve versionado em
+> `apps/api/tests/integration/performance-nf08.test.ts` (`npm run test:perf`): 60 unidades, 200
+> anúncios ativos, 300 requisições HTTP por rota, 10 simultâneas, após aquecimento. Medição no CI
+> em 25/11/2026: `GET /api/v1/listings` p95 **69 ms** (p50 45 ms); `GET /api/v1/residents/:id` p95
+> **54 ms** (p50 35 ms) — bem abaixo do limite de 500 ms. O teste roda em todo PR e falha se o p95
+> passar de 500 ms.
+
 ---
 
 ## 6. Regras de negócio

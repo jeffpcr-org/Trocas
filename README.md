@@ -231,12 +231,29 @@ More on the app — folder structure, conventions, adding a screen — in
 | :------------------------- | :----------------------------------------------------------------------- | :------------------ |
 | `npm run test:unit`        | API business rules and the app's components and client                   | nothing             |
 | `npm run test:integration` | Every API route against a real database, cross-tenant isolation included | PostgreSQL (step 4) |
+| `npm run test:perf`        | NF08 light load test only: the board and a profile, p95 under 500 ms     | PostgreSQL (step 4) |
 | `npm test`                 | Everything above                                                         | PostgreSQL          |
 | `npm run verify`           | Exactly what CI runs: formatting, lint, types, all tests                 | PostgreSQL          |
 
 The integration suite **wipes and rebuilds `trocas_test` on every run** (`prisma migrate reset`),
 so each run starts from the same known state. It refuses to run if `POSTGRES_TEST_DB` is unset or
 equal to `POSTGRES_DB`, so your development data in `trocas` is never touched.
+
+#### Performance (NF08)
+
+`npm run test:perf` checks that the board and a profile answer in under 500 ms at the 95th
+percentile with 60 units and 200 listings (`apps/api/tests/integration/performance-nf08.test.ts`).
+It tops one condominium up to 200 active listings, starts the API on a real port and calls each
+route 300 times over HTTP, 10 at a time, after a warm-up. It also runs inside `npm test`, so every
+pull request checks it, and it prints a table like this one in the CI log:
+
+| Route                       | p50   | p95   | max    |
+| :-------------------------- | :---- | :---- | :----- |
+| `GET /api/v1/listings`      | 45 ms | 69 ms | 143 ms |
+| `GET /api/v1/residents/:id` | 35 ms | 54 ms | 60 ms  |
+
+_Measured in CI (GitHub Actions `ubuntu-latest`, PostgreSQL 18 in Docker) on 25/11/2026. The test
+runs against a local database, so it measures the application and its queries, not a network._
 
 ### Day to day
 
@@ -323,6 +340,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 | `npm test`                   | Unit and integration suites                            |
 | `npm run test:unit`          | Unit suite only — no database needed                   |
 | `npm run test:integration`   | Integration and cross-tenant suites                    |
+| `npm run test:perf`          | NF08 load test of the board and a profile              |
 | `npm run db:up`              | Starts PostgreSQL                                      |
 | `npm run db:down`            | Stops it, keeping the data                             |
 | `npm run db:migrate:deploy`  | Applies the committed migrations — use after a pull    |
