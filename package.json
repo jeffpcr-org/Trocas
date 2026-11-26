@@ -27,6 +27,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:unit": "npm run test:unit --workspaces --if-present",
     "test:integration": "npm run test:integration --workspaces --if-present",
+    "test:perf": "npm run test:perf --workspace @trocas/api",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "stack:up": "docker compose --profile api up -d --build --wait",
