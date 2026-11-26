@@ -11,3 +11,4 @@ export * as exchangesApi from './endpoints/exchanges';
 export * as managerApi from './endpoints/manager';
 export * as disputesApi from './endpoints/disputes';
 export * as notificationsApi from './endpoints/notifications';
+export * as reportsApi from './endpoints/reports';

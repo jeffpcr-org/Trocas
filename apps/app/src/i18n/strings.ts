@@ -416,6 +416,48 @@ export const strings = {
     },
   },
 
+  reports: {
+    manage: 'Relatórios',
+    title: 'Relatório de engajamento',
+    intro:
+      'Quanto cada unidade participou, mês a mês: anúncios publicados, trocas concluídas e avaliações dadas. Só números — nada do que foi conversado ou escrito nas avaliações.',
+    from: 'De',
+    to: 'Até',
+    previousMonth: (month: string) => `Mês anterior a ${month}`,
+    nextMonth: (month: string) => `Mês seguinte a ${month}`,
+    presets: {
+      three: 'Últimos 3 meses',
+      six: 'Últimos 6 meses',
+      twelve: 'Últimos 12 meses',
+    },
+    invalidPeriod: 'O período começa depois de terminar. Ajuste as datas.',
+    tooLong: 'Escolha no máximo 12 meses.',
+    download: 'Baixar CSV',
+    downloaded: 'Arquivo baixado.',
+    totalsTitle: 'No condomínio, no período',
+    unitsTitle: 'Por unidade',
+    unitsHint: 'O CSV traz o detalhe de cada mês.',
+    listings: 'Anúncios',
+    exchanges: 'Trocas',
+    reviews: 'Avaliações',
+    noParticipation: 'Sem participação',
+    participating: (active: number, total: number) =>
+      `${active} de ${total} unidades participaram no período.`,
+    unitLabel: (unit: string, location: string) => `${unit} · ${location}`,
+    unitSummary: (unit: string, listings: number, exchanges: number, reviews: number) =>
+      `Unidade ${unit}: ${listings} anúncios, ${exchanges} trocas, ${reviews} avaliações`,
+    csvHeader: [
+      'Unidade',
+      'Local',
+      'Mês',
+      'Anúncios publicados',
+      'Trocas concluídas',
+      'Avaliações dadas',
+    ],
+    fileName: (from: string, to: string) => `trocas-engajamento-${from}-a-${to}.csv`,
+    months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+  },
+
   notFound: {
     title: 'Página não encontrada',
     body: 'O endereço que você abriu não existe.',

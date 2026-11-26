@@ -182,6 +182,12 @@ function ManagerPanel() {
             fullWidth={!wide}
             onPress={() => router.push('/manager/disputes')}
           />
+          <Button
+            label={strings.reports.manage}
+            variant="secondary"
+            fullWidth={!wide}
+            onPress={() => router.push('/manager/reports')}
+          />
         </Stack>
       </Stack>
 
