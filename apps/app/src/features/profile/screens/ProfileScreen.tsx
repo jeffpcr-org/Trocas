@@ -224,7 +224,7 @@ function ProfileForm({ profile, unitCode, categories, onDone }: ProfileFormProps
             accessibilityLabel={strings.profile.showsUnitLabel}
             value={showsUnit}
             onValueChange={setShowsUnit}
-            trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+            trackColor={{ false: theme.colors.controlBorder, true: theme.colors.primary }}
           />
         </View>
         <Text variant="caption" tone="textMuted">

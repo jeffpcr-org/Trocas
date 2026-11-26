@@ -17,6 +17,7 @@ const palette = {
   ink: '#1F2A24',
   inkMuted: '#5A635D',
   line: '#E2DBCC',
+  stone: '#857D6E',
   forest: '#2F5D4A',
   forestSoft: '#DCEBE2',
   forestInk: '#1F4A38',
@@ -32,6 +33,7 @@ const palette = {
   nightSurface: '#1D2420',
   nightSurfaceDeep: '#262E29',
   nightLine: '#2F3833',
+  nightStone: '#737F77',
   nightInk: '#ECE8DF',
   nightInkMuted: '#A3ACA5',
   mint: '#8CC4A6',
@@ -57,7 +59,13 @@ export interface ColorTokens {
   readonly background: string;
   readonly surface: string;
   readonly surfaceMuted: string;
+  /** Decorative lines: card edges, dividers. Not required to stand out (WCAG 1.4.11). */
   readonly border: string;
+  /**
+   * The edge of a control that is identified by its outline — a text field, a switch that is off,
+   * an unselected chip. At least 3:1 against the backgrounds it sits on (WCAG 1.4.11, NF10).
+   */
+  readonly controlBorder: string;
   readonly text: string;
   readonly textMuted: string;
   readonly primary: string;
@@ -80,6 +88,7 @@ export const lightColors: ColorTokens = {
   surface: palette.white,
   surfaceMuted: palette.paperDeep,
   border: palette.line,
+  controlBorder: palette.stone,
   text: palette.ink,
   textMuted: palette.inkMuted,
   primary: palette.forest,
@@ -100,6 +109,7 @@ export const darkColors: ColorTokens = {
   surface: palette.nightSurface,
   surfaceMuted: palette.nightSurfaceDeep,
   border: palette.nightLine,
+  controlBorder: palette.nightStone,
   text: palette.nightInk,
   textMuted: palette.nightInkMuted,
   primary: palette.mint,
