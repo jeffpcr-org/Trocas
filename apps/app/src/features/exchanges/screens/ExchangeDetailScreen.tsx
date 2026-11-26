@@ -6,6 +6,7 @@ import { ExchangeDisputes } from '@/features/disputes';
 import { formatDateTime, messageForError, strings } from '@/i18n';
 import { createStyles } from '@/theme';
 import { ExchangeActions } from '../components/ExchangeActions';
+import { ScheduleHistory } from '../components/ScheduleHistory';
 import { statusTone } from '../components/ExchangeCard';
 import { useExchange } from '../hooks/use-exchanges';
 
@@ -13,6 +14,7 @@ import { useExchange } from '../hooks/use-exchanges';
  * One exchange (T-C02): where it stands, with whom, when and where, and what the caller can do next.
  *
  * The facts come from the server; the buttons come from `exchange.allowed` (see `ExchangeActions`).
+ * Below the date and place, the history of how they were set and changed (C7).
  * The chat is a separate screen so this one stays about the exchange and not about the conversation.
  */
 export function ExchangeDetailScreen() {
@@ -128,6 +130,8 @@ export function ExchangeDetailScreen() {
           )}
         </Card>
       ) : null}
+
+      <ScheduleHistory exchangeId={exchange.id} />
 
       {exchange.allowed.message || closed ? (
         <Button

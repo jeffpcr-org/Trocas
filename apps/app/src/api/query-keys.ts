@@ -26,6 +26,9 @@ export const queryKeys = {
   exchangesPage: (who: string, group: string | undefined) =>
     ['exchanges', who, 'page', group ?? 'all'] as const,
   exchange: (who: string, exchangeId: string) => ['exchanges', who, 'one', exchangeId] as const,
+  /** Under `exchanges`, so every change to an exchange refreshes its history too. */
+  scheduleHistory: (who: string, exchangeId: string) =>
+    ['exchanges', who, 'schedule-history', exchangeId] as const,
   messages: (who: string, exchangeId: string) => ['messages', who, exchangeId] as const,
 
   /** Prefix for every notice query of one person: what residents read and what the manager edits. */
