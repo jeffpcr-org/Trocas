@@ -52,6 +52,7 @@ it('declares the current surface (epics A to H) and nothing more', () => {
     'GET /api/v1/exchanges/:id',
     'GET /api/v1/exchanges/:id/disputes',
     'GET /api/v1/exchanges/:id/messages',
+    'GET /api/v1/exchanges/:id/schedule-history',
     'GET /api/v1/listings',
     'GET /api/v1/listings/:id',
     'GET /api/v1/manager/block-windows',

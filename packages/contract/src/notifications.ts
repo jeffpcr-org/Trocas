@@ -17,6 +17,7 @@ export const NOTIFICATION_KINDS = [
   'exchange_accepted',
   'exchange_declined',
   'exchange_cancelled',
+  'exchange_rescheduled',
   'message_received',
   'review_received',
   'notice_published',

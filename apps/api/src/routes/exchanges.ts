@@ -19,6 +19,7 @@ import {
   listExchanges,
   listMessages,
   reviewExchange,
+  listScheduleHistory,
   scheduleExchange,
   sendMessage,
 } from '../domain/exchanges.js';
@@ -169,6 +170,25 @@ export function registerExchangeRoutes(app: FastifyInstance, context: RouteConte
         const params = parseOrThrow(exchangeParamsSchema, request.params, 'params');
         const body = parseOrThrow(scheduleExchangeBodySchema, request.body, 'body');
         return scheduleExchange(context.database, session, params.id, body);
+      },
+    },
+  );
+
+  defineRoute(
+    app,
+    context.registry,
+    {
+      method: 'GET',
+      url: '/api/v1/exchanges/:id/schedule-history',
+      scope: 'tenant-object',
+      probe: 'exchange',
+      summary: 'Every date and place set for an exchange, with who set it and when',
+    },
+    {
+      handler: async (request) => {
+        const session = await requireSession(context, request);
+        const params = parseOrThrow(exchangeParamsSchema, request.params, 'params');
+        return listScheduleHistory(context.database, session, params.id);
       },
     },
   );
