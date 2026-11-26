@@ -52,7 +52,7 @@ const useStyles = createStyles((theme) => ({
     paddingVertical: theme.spacing.sm,
     borderRadius: theme.radii.md,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     backgroundColor: theme.colors.surface,
     color: theme.colors.text,
     fontSize: theme.typography.body.fontSize,

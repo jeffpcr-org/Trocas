@@ -29,11 +29,11 @@ export function Chip({ label, selected = false, onPress }: ChipProps) {
 
 const useStyles = createStyles((theme) => ({
   base: {
-    minHeight: minTouchTarget - 4,
+    minHeight: minTouchTarget,
     paddingHorizontal: theme.spacing.md,
     borderRadius: theme.radii.pill,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: theme.colors.controlBorder,
     backgroundColor: theme.colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
