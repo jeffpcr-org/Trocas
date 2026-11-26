@@ -181,6 +181,9 @@ cadastro de unidades e moradores · cobrança e faturamento.
 | **NF15** | Reprodutibilidade | Dependências com versão fixada e *lockfile* versionado. | Revisão de PR |
 | **NF16** | Responsividade | Toda tela funciona do celular em retrato (≥ 360 px) ao navegador de desktop, sem rolagem horizontal. Projeto *mobile first*: a tela nasce para o celular e ganha colunas em telas largas. | Conferência em larguras compacta (< 600 px) e expandida (≥ 1024 px) no DoD |
 
+> **NF10 — checklist por tela** em [`acessibilidade.md`](acessibilidade.md): contraste AA verificado por
+> teste automático nos dois temas, alvos de 44 px nos componentes, anel de foco do teclado na web.
+
 > **NF08 — resultado medido.** Teste de carga leve versionado em
 > `apps/api/tests/integration/performance-nf08.test.ts` (`npm run test:perf`): 60 unidades, 200
 > anúncios ativos, 300 requisições HTTP por rota, 10 simultâneas, após aquecimento. Medição no CI
