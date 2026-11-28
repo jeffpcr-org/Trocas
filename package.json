@@ -1,0 +1,61 @@
+{
+  "name": "trocas",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Trocas — neighbour-to-neighbour service exchange module for a condominium management platform",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25",
+    "npm": ">=11"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "//": "Workspace scripts are delegated with --workspaces --if-present: npm runs them in topological order, so packages/contract is built before apps/api depends on it, and a workspace that does not implement a script is skipped instead of failing.",
+    "postinstall": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "dev": "npm run dev --workspace @trocas/api",
+    "start": "npm run start --workspace @trocas/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test --workspaces --if-present",
+    "test:unit": "npm run test:unit --workspaces --if-present",
+    "test:integration": "npm run test:integration --workspaces --if-present",
+    "test:perf": "npm run test:perf --workspace @trocas/api",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "stack:up": "docker compose --profile api up -d --build --wait",
+    "stack:down": "docker compose --profile api down",
+    "stack:logs": "docker compose --profile api logs -f api",
+    "db:migrate": "npm run db:migrate --workspaces --if-present",
+    "db:migrate:deploy": "npm run db:migrate:deploy --workspaces --if-present",
+    "db:seed": "npm run db:seed --workspaces --if-present",
+    "db:seed:demo": "npm run db:seed:demo --workspaces --if-present",
+    "db:reset": "npm run db:reset --workspaces --if-present",
+    "db:studio": "npm run db:studio --workspaces --if-present",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm run test"
+  },
+  "overridesReason": "Transitive dependencies of the Prisma CLI that carry high-severity advisories, forced to their patched versions. The fix npm proposes instead is downgrading prisma to 6.x, which would undo the Prisma 7 driver-adapter setup. See CONTRIBUTING.md, 'When Dependency advisories blocks you'. react and react-dom are pinned to the version the Expo SDK of apps/app requires: Prisma Studio pulls a newer React into the root node_modules, and two copies of React in one bundle crash the app at runtime (Expo docs, 'Work with monorepos'). Move these together with the Expo SDK upgrade.",
+  "overrides": {
+    "mysql2": "3.24.4",
+    "deepmerge-ts": "8.0.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "effect": "3.22.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.13.6",
+    "eslint": "10.11.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.9.8",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.70.0"
+  }
+}

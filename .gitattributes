@@ -1,0 +1,15 @@
+# Normalize line endings: the team mixes Windows and Linux.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+
+# Lockfile is generated: never resolve a conflict by hand, reinstall instead.
+package-lock.json merge=binary linguist-generated=true
+
+# Migrations are immutable once committed.
+apps/api/prisma/migrations/** linguist-language=SQL

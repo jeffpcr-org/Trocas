@@ -1,0 +1,29 @@
+# Keeps the build context small and, more importantly, keeps local secrets and build output out of
+# the image entirely — a COPY . . cannot leak what was never sent to the daemon.
+.env
+.env.*
+!.env.example
+
+node_modules
+**/node_modules
+
+**/dist
+**/*.tsbuildinfo
+apps/api/src/generated
+
+coverage
+.vitest
+test-results
+playwright-report
+
+.git
+.github
+.vscode
+.idea
+
+docs
+*.md
+!README.md
+
+.expo
+**/.expo

@@ -1,0 +1,211 @@
+name: CI
+
+# Runs on every pull request into the two long-lived branches, and on the
+# branches themselves after a merge. `main` must never be red: it is the
+# release branch.
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development, main]
+  workflow_dispatch:
+
+# A new push to the same branch makes the previous run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only by default. No job here needs to write to the repository, and a
+# token that cannot write cannot be turned into one that does.
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    steps:
+      # Actions are pinned to a commit SHA, not a moving tag: a tag can be
+      # repointed at new code after anyone reviewed it.
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Refuse committed secrets and key material
+        # `.env.example` is the one allowed name, at any depth: each workspace documents its own
+        # variables with placeholders (the app's lives in apps/app). Every other `.env*` — `.env`,
+        # `.env.local`, `.env.production` — is still refused wherever it sits.
+        run: |
+          set -euo pipefail
+          offenders="$(git ls-files -- \
+            '.env' '**/.env' '.env.*' '**/.env.*' \
+            '*.pem' '**/*.pem' '*.key' '**/*.key' '*.p12' '**/*.p12' \
+            '*.pfx' '**/*.pfx' '*.jks' '**/*.jks' \
+            ':(exclude,glob)**/.env.example' || true)"
+          if [ -n "$offenders" ]; then
+            echo "::error::Secret or key material is tracked in Git:"
+            echo "$offenders"
+            echo "Remove the file, rotate whatever it contained, and add it to .gitignore."
+            exit 1
+          fi
+          echo "No secret or key material tracked."
+
+  quality:
+    name: Format, lint and types
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # `npm ci` installs exactly what the lockfile says and fails if the
+      # lockfile and package.json disagree. `npm install` would quietly resolve
+      # new versions and make CI test something nobody reviewed.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+  dependencies:
+    name: Dependency advisories
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Blocking on purpose. If an advisory lands that the team cannot fix
+      # today, record the exception in CONTRIBUTING.md with the reason — an
+      # acknowledged exception is engineering, a silent one is a hole.
+      #
+      # `npm audit` exits non-zero both when it finds something and when it
+      # cannot reach the advisory service, and those two need telling apart: one
+      # is a vulnerability, the other is somebody else's outage. A check that
+      # cannot run must still not report green, so an outage fails the job — but
+      # it fails saying so, instead of sending the team to hunt for a
+      # vulnerability that was never reported.
+      - name: Audit
+        run: |
+          set -uo pipefail
+          output=''
+          for attempt in 1 2 3; do
+            if output="$(npm audit --audit-level=high 2>&1)"; then
+              echo "$output"
+              echo "No advisories at or above high severity."
+              exit 0
+            fi
+
+            if printf '%s' "$output" | grep -q 'audit endpoint returned an error'; then
+              echo "::warning::Attempt ${attempt}: the npm advisory service did not answer. Retrying."
+              sleep $((attempt * 15))
+              continue
+            fi
+
+            echo "$output"
+            echo "::error::npm audit reports advisories at or above high severity. Upgrade, or force a patched version with an overrides entry in the root package.json. If neither is possible, record the exception in CONTRIBUTING.md with the reason it cannot reach us."
+            exit 1
+          done
+
+          echo "$output"
+          echo "::error::The npm advisory service is unavailable (https://status.npmjs.org). This is NOT a finding about our dependencies — the check could not run at all. A security check that cannot run must not report green, so this job fails: re-run it once the service is back."
+          exit 1
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # The database secret is generated inside this step, per run, straight
+      # into a file that dies with the runner. Nothing is hard-coded, nothing
+      # is echoed, and there is no value in this repository for anyone to find.
+      - name: Write ephemeral environment
+        run: |
+          set -euo pipefail
+          umask 077
+          {
+            echo "NODE_ENV=test"
+            echo "PORT=3333"
+            echo "HOST=127.0.0.1"
+            echo "POSTGRES_HOST=localhost"
+            echo "POSTGRES_PORT=5433"
+            echo "POSTGRES_USER=trocas_ci"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "POSTGRES_DB=trocas"
+            echo "POSTGRES_TEST_DB=trocas_test"
+            echo "TROCAS_AUTH_MODE=mock"
+            echo "CORS_ALLOWED_ORIGINS=http://localhost:8081"
+            echo "LOG_LEVEL=warn"
+            echo "RATE_LIMIT_MAX=10000"
+            echo "RATE_LIMIT_WINDOW=1 minute"
+          } > .env
+
+      # Same compose file the team runs locally, so a change that breaks the
+      # local setup breaks CI too instead of being found by a colleague.
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply migrations
+        run: npm run db:migrate:deploy
+
+      - name: Seed both condominiums
+        run: npm run db:seed
+
+      - name: Run tests
+        run: npm test
+
+      - name: PostgreSQL logs
+        if: failure()
+        run: docker compose logs postgres
+
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker compose down --volumes
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Set up Node
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
